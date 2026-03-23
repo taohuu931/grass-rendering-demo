@@ -7,9 +7,16 @@ Shader "Unlit/BezierCruver"
         _BladeWidth  ("Blade Width",  Float)  = 0.5
         _Tilt        ("Tilt",         Float)  = 0.0
         _TaperAmount ("Taper Amount", Float)  = 0.0
+        _CurvedNormalAmount ("Curved Normal Amount", Range(0, 5)) = 1.0
         _p1Offset    ("P1 Offset",    Float)  = 0.0
         _p2Offset    ("P2 Offset",    Float)  = 0.0
         _BaseColor   ("Base Color",   Color)  = (0.2, 0.6, 0.1, 1)
+        
+        [Header(Shading)]
+        _TopColor    ("Top Color",    Color)  = (0.25, 0.5, 5, 1)
+        _ButtomColor ("Buttom Color", Color)  = (0.1, 0.3, 0.05, 1)
+        _GrassAlbedo ("Grass Albedo", 2D) = "green"{}
+        _GrassGloss  ("Grass Gloss", 2D) = "green"{}
     }
 
     SubShader
@@ -36,21 +43,33 @@ Shader "Unlit/BezierCruver"
             float  _BladeWidth;
             float  _Tilt;
             float  _TaperAmount;
+            float  _CurvedNormalAmount;
             float  _p1Offset;
             float  _p2Offset;
             float4 _BaseColor;
-
+            
+            float4  _TopColor;
+            float4  _ButtomColor;
+            TEXTURE2D(_GrassAlbedo);
+            SAMPLER(sampler_GrassAlbedo);
+            TEXTURE2D(_GrassGloss);
+            SAMPLER(sampler_GrassGloss);
+            
             struct Attributes
             {
                 float4 vertex : POSITION;
                 float4 color  : COLOR;
+                float2 texcoord : TEXCOORD1;
             };
 
             struct Varyings
             {
                 float4 positionCS : SV_POSITION;
-                float3 normal     : TEXCOORD0;
-                float3 positionWS : TEXCOORD1;
+                float3 positionWS     : TEXCOORD0;
+                float3 curvedNorm : TEXCOORD1;
+                float3 orginalNorm : TEXCOORD2;
+                float2 uv : TEXCOORD3;
+                float t : TEXCOORD4;
                 float4 color      : COLOR;
             };
 
@@ -98,33 +117,56 @@ Shader "Unlit/BezierCruver"
                 
                 float3 tangent = normalize(BezierTangent(p0, p1, p2, p3, t));
                 float3 normal = normalize(cross(tangent, float3(0, 0, 1)));
+                
+                float3 curvedNorm = normal;
+                curvedNorm += side * _CurvedNormalAmount;
+                curvedNorm = normalize(curvedNorm);
 
                 OUT.positionCS = TransformObjectToHClip(vertexPos);
-                OUT.normal = normal;
+                OUT.curvedNorm = TransformObjectToWorldNormal(curvedNorm);
+                OUT.orginalNorm = TransformObjectToWorldNormal(normal);
                 OUT.positionWS = TransformObjectToWorld(vertexPos);
+                OUT.uv = IN.texcoord;
+                OUT.t = t;
                 
                 return OUT;
             }
 
-            half4 frag(Varyings IN) : SV_Target
+            half4 frag(Varyings i, bool isFrontFace : SV_IsFrontFace) : SV_Target
             {
-                Light mainLight = GetMainLight();
-                float3 N = normalize(IN.normal);
-                float3 L = normalize(mainLight.direction);
-                float3 V = normalize(_WorldSpaceCameraPos - IN.positionWS);
-                float3 H = normalize(L + V);
+                float3 n = isFrontFace 
+                        ? normalize(i.curvedNorm) 
+                        : -reflect(-normalize(i.curvedNorm), normalize(i.orginalNorm));
                 
-                //漫反射和高光
-                float diff = max(0, dot(N, L));
-                float spec = pow(max(0, dot(N, H)), 128) * mainLight.color;
-                //环境光
-                half3 ambient = SampleSH(N) * 0.1;
+                Light mainLight = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
+                float3 v = normalize(_WorldSpaceCameraPos - i.positionWS);
                 
-                //最终颜色
-                half3 color = ambient + diff * mainLight.color * half3(0, 1, 0) // 草绿色漫反射
-                            + spec * half3(1, 1, 1);                            // 白色高光
+                // 贴图颜色（草叶纹理细节）
+                float3 grassAlbedo = saturate(_GrassAlbedo.Sample(sampler_GrassAlbedo, i.uv));
 
-                return half4(color, 1.0);
+                // 根部到叶尖的颜色渐变（根部深绿→叶尖浅绿）
+                float4 grassCol = lerp(_ButtomColor, _TopColor, i.t);
+
+                // 两者相乘 = 最终固有色
+                float3 albedo = grassCol.rgb * grassAlbedo;
+
+                // 光泽度（从贴图R通道读，反相是因为贴图存的是粗糙度）
+                float gloss = (1 - _GrassGloss.Sample(sampler_GrassGloss, i.uv).r) * 0.2;
+                                
+                half GI = SampleSH(n);
+                
+                BRDFData brdfData;
+                half alpha = 1;
+                InitializeBRDFData(albedo, 0, half3(1,1,1), gloss, alpha, brdfData);
+                float3 directBRDF = DirectBRDF(brdfData, n, mainLight.direction, v) * mainLight.color;
+                
+                float3 finalColor = GI * albedo                          // 环境间接光
+                  + directBRDF * (mainLight.shadowAttenuation            // 直接光 × 阴影
+                                * mainLight.distanceAttenuation);        // × 距离衰减
+                
+                float col = float4(finalColor, grassCol.a);
+                
+                return half(col);
             }
             ENDHLSL
         }

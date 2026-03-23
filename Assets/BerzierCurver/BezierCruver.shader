@@ -2,58 +2,103 @@ Shader "Unlit/BezierCruver"
 {
     Properties
     {
-        
+        [Header(Shape)]
+        _Height      ("Height",       Float)  = 1.0
+        _BladeWidth  ("Blade Width",  Float)  = 0.5
+        _Tilt        ("Tilt",         Float)  = 0.0
+        _TaperAmount ("Taper Amount", Float)  = 0.0
+        _p1Offset    ("P1 Offset",    Float)  = 0.0
+        _p2Offset    ("P2 Offset",    Float)  = 0.0
+        _BaseColor   ("Base Color",   Color)  = (0.2, 0.6, 0.1, 1)
     }
+
     SubShader
     {
-        Tags { "RenderType"="Opaque" }
-        LOD 100
+        Tags { "RenderType"="Opaque" "RenderPipeline"="UniversalPipeline" }
+
+        Cull Off
 
         Pass
         {
-            CGPROGRAM
+            HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
-            // make fog work
-            #pragma multi_compile_fog
 
-            #include "UnityCG.cginc"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "BezierCurver.hlsl"
 
-            struct appdata
+            // 名字必须和 Properties 完全一致
+            float  _Height;
+            float  _BladeWidth;
+            float  _Tilt;
+            float  _TaperAmount;
+            float  _p1Offset;
+            float  _p2Offset;
+            float4 _BaseColor;
+
+            struct Attributes
             {
                 float4 vertex : POSITION;
-                float2 uv : TEXCOORD0;
+                float4 color  : COLOR;
             };
 
-            struct v2f
+            struct Varyings
             {
-                float2 uv : TEXCOORD0;
-                UNITY_FOG_COORDS(1)
-                float4 vertex : SV_POSITION;
+                float4 positionCS : SV_POSITION;
+                float4 color      : COLOR;
             };
 
-            sampler2D _MainTex;
-            float4 _MainTex_ST;
-
-            v2f vert (appdata v)
+            float3 GetP0()
             {
-                v2f o;
-                o.vertex = UnityObjectToClipPos(v.vertex);
-                o.uv = TRANSFORM_TEX(v.uv, _MainTex);
-                UNITY_TRANSFER_FOG(o,o.vertex);
-                return o;
+                return float3(0, 0, 0);
             }
 
-            fixed4 frag (v2f i) : SV_Target
+            float3 GetP3(float height, float tilt)
             {
-                // sample the texture
-                fixed4 col = tex2D(_MainTex, i.uv);
-                // apply fog
-                UNITY_APPLY_FOG(i.fogCoord, col);
-                return col;
+                float p3y = tilt * height;
+                float p3x = sqrt(max(0, height * height - p3y * p3y));
+                return float3(-p3x, p3y, 0);
             }
-            ENDCG
+
+            void GetP1P2(float3 p0, float3 p3, out float3 p1, out float3 p2)
+            {
+                p1 = lerp(p0, p3, 0.33);
+                p2 = lerp(p0, p3, 0.66);
+
+                float3 bladeDir         = normalize(p3 - p0);
+                float3 bezCtrlOffsetDir = normalize(cross(bladeDir, float3(0, 0, 1)));
+
+                p1 += bezCtrlOffsetDir * _p1Offset;
+                p2 += bezCtrlOffsetDir * _p2Offset;
+            }
+
+            Varyings vert(Attributes IN)
+            {
+                Varyings OUT;
+
+                float3 p0 = GetP0();
+                float3 p3 = GetP3(_Height, _Tilt);
+
+                float3 p1 = float3(0, 0, 0);
+                float3 p2 = float3(0, 0, 0);
+                GetP1P2(p0, p3, p1, p2);  // 注意顺序：p0, p3, 然后 out p1, out p2
+
+                float  t         = IN.color.r;
+                float3 centerPos = BezierEvaluate(p0, p1, p2, p3, t);
+
+                float  width     = _BladeWidth * (1.0 - t * _TaperAmount);
+                float  side      = IN.color.g * 2.0 - 1.0;
+                float3 vertexPos = centerPos + float3(0, 0, side * width);
+
+                OUT.positionCS = TransformObjectToHClip(vertexPos);
+                return OUT;
+            }
+
+            half4 frag(Varyings IN) : SV_Target
+            {
+                return _BaseColor;
+            }
+            ENDHLSL
         }
     }
 }

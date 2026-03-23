@@ -17,21 +17,27 @@ public class GrassBladeMesh : MonoBehaviour
     Mesh BuildMesh()
     {
         int vertCount = (segments + 1) * 2;
-        var verts = new Vector3[vertCount];
-        var uvs   = new Vector2[vertCount];
-        var tris  = new int[segments * 6];
+        var verts  = new Vector3[vertCount];
+        var uvs    = new Vector2[vertCount];
+        var colors = new Color[vertCount];   // ← 新增
+        var tris   = new int[segments * 6];
 
         for (int i = 0; i <= segments; i++)
         {
-            float t      = (float)i / segments;          // 0=根部 1=叶尖
-            float y      = t * height;
-            float halfW  = Mathf.Pow(1f - t, tipSharpness) * width * 0.5f;
+            float t     = (float)i / segments;
+            float y     = t * height;
+            float halfW = Mathf.Pow(1f - t, tipSharpness) * width * 0.5f;
 
             int vi = i * 2;
             verts[vi]     = new Vector3(-halfW, y, 0);
             verts[vi + 1] = new Vector3( halfW, y, 0);
-            uvs[vi]       = new Vector2(0, t);           // UV.y=0根部 1叶尖
-            uvs[vi + 1]   = new Vector2(1, t);
+
+            uvs[vi]     = new Vector2(0, t);
+            uvs[vi + 1] = new Vector2(1, t);
+
+            // R = t（贝塞尔参数），G = 左0右1，B = 0
+            colors[vi]     = new Color(t, 0, 0);   // 左顶点
+            colors[vi + 1] = new Color(t, 1, 0);   // 右顶点
         }
 
         for (int i = 0; i < segments; i++)
@@ -44,6 +50,7 @@ public class GrassBladeMesh : MonoBehaviour
         var mesh = new Mesh { name = "GrassBlade" };
         mesh.vertices  = verts;
         mesh.uv        = uvs;
+        mesh.colors    = colors;   // ← 新增
         mesh.triangles = tris;
         mesh.RecalculateNormals();
         return mesh;

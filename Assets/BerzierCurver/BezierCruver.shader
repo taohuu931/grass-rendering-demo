@@ -23,8 +23,12 @@ Shader "Unlit/BezierCruver"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS_CASCADE
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+
             #include "BezierCurver.hlsl"
 
             // 名字必须和 Properties 完全一致
@@ -45,6 +49,8 @@ Shader "Unlit/BezierCruver"
             struct Varyings
             {
                 float4 positionCS : SV_POSITION;
+                float3 normal     : TEXCOORD0;
+                float3 positionWS : TEXCOORD1;
                 float4 color      : COLOR;
             };
 
@@ -89,14 +95,36 @@ Shader "Unlit/BezierCruver"
                 float  width     = _BladeWidth * (1.0 - t * _TaperAmount);
                 float  side      = IN.color.g * 2.0 - 1.0;
                 float3 vertexPos = centerPos + float3(0, 0, side * width);
+                
+                float3 tangent = normalize(BezierTangent(p0, p1, p2, p3, t));
+                float3 normal = normalize(cross(tangent, float3(0, 0, 1)));
 
                 OUT.positionCS = TransformObjectToHClip(vertexPos);
+                OUT.normal = normal;
+                OUT.positionWS = TransformObjectToWorld(vertexPos);
+                
                 return OUT;
             }
 
             half4 frag(Varyings IN) : SV_Target
             {
-                return _BaseColor;
+                Light mainLight = GetMainLight();
+                float3 N = normalize(IN.normal);
+                float3 L = normalize(mainLight.direction);
+                float3 V = normalize(_WorldSpaceCameraPos - IN.positionWS);
+                float3 H = normalize(L + V);
+                
+                //漫反射和高光
+                float diff = max(0, dot(N, L));
+                float spec = pow(max(0, dot(N, H)), 128) * mainLight.color;
+                //环境光
+                half3 ambient = SampleSH(N) * 0.1;
+                
+                //最终颜色
+                half3 color = ambient + diff * mainLight.color * half3(0, 1, 0) // 草绿色漫反射
+                            + spec * half3(1, 1, 1);                            // 白色高光
+
+                return half4(color, 1.0);
             }
             ENDHLSL
         }

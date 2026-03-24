@@ -37,17 +37,17 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - _GrassAlbedo:
-        m_Texture: {fileID: 0}
+        m_Texture: {fileID: 2800000, guid: f4655167126705e448e77917ce2a8e50, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _GrassGloss:
-        m_Texture: {fileID: 0}
+        m_Texture: {fileID: 2800000, guid: 524dd8e2d77f5a340926aaffb68481ad, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
     - _BladeWidth: 0.32
-    - _CurvedNormalAmount: 1.87
+    - _CurvedNormalAmount: 2.66
     - _Height: 4.31
     - _TaperAmount: 0.97
     - _Tilt: 0.9
@@ -55,6 +55,6 @@ Material:
     - _p2Offset: 0.63
     m_Colors:
     - _BaseColor: {r: 0.2361234, g: 0.654088, b: 0.12958339, a: 1}
-    - _ButtomColor: {r: 0.2616457, g: 0.35220122, b: 0.24033855, a: 1}
-    - _TopColor: {r: 0.9968553, g: 0.99702907, b: 1, a: 1}
+    - _ButtomColor: {r: 0.17831269, g: 0.6855345, b: 0.04527105, a: 1}
+    - _TopColor: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []

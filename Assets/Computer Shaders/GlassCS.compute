@@ -1,0 +1,24 @@
+// Each #kernel tells which function to compile; you can have many kernels
+#pragma kernel CSMain
+
+struct GlassBlade
+{
+    float3 position;
+};
+
+AppendStructuredBuffer<GlassBlade> _GlassBlade;
+
+uint _Resolution;   // 草叶网格分辨率
+float _GlassSpacing;// 草叶间距
+
+[numthreads(8,8,1)]
+void CSMain (uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= _Resolution || id.y >= _Resolution)
+    {
+        float3 position = float3(id.x * _GlassSpacing, 0.0, id.y * _GlassSpacing);
+        
+        GlassBlade blade = { position };
+        _GlassBlade.Append(blade);
+    }
+}

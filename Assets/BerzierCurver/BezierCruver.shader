@@ -164,9 +164,9 @@ Shader "Unlit/BezierCruver"
                   + directBRDF * (mainLight.shadowAttenuation            // 直接光 × 阴影
                                 * mainLight.distanceAttenuation);        // × 距离衰减
                 
-                float col = float4(finalColor, grassCol.a);
+                // float col = float4(finalColor, grassCol.a);
                 
-                return half(col);
+                return half4(finalColor, grassCol.a);
             }
             ENDHLSL
         }

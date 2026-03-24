@@ -47,7 +47,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _BladeWidth: 0.32
-    - _CurvedNormalAmount: 2.66
+    - _CurvedNormalAmount: 1.28
     - _Height: 4.31
     - _TaperAmount: 0.97
     - _Tilt: 0.9

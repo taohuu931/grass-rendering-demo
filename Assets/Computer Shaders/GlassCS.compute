@@ -8,8 +8,17 @@ struct GlassBlade
 
 AppendStructuredBuffer<GlassBlade> _GlassBlade;
 
-uint _Resolution;   // 草叶网格分辨率
-float _GlassSpacing;// 草叶间距
+uint _Resolution;       // 草叶网格分辨率
+float _GlassSpacing;    // 草叶间距
+float _JitterStrength;
+
+//用Hash计算让草叶可以向任意方向偏移
+float2 HashFloat2(float2 p)
+{
+    float  t = dot(p, float2(12.9898, 78.233));   
+    float2 q = float2(t, t * 1.61803398875);      
+    return frac(sin(q) * 43758.5453);             
+}
 
 [numthreads(8,8,1)]
 void CSMain (uint3 id : SV_DispatchThreadID)
@@ -17,6 +26,9 @@ void CSMain (uint3 id : SV_DispatchThreadID)
     if (id.x >= _Resolution || id.y >= _Resolution)
     {
         float3 position = float3(id.x * _GlassSpacing, 0.0, id.y * _GlassSpacing);
+        float2 hash = HashFloat2(id.xy);
+        float2 jitter = ((hash * 2.0) - 1.0) * _JitterStrength;
+        position.xz += jitter;
         
         GlassBlade blade = { position };
         _GlassBlade.Append(blade);

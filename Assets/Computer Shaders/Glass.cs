@@ -8,6 +8,9 @@ public class Glass : MonoBehaviour
     [SerializeField]
     private ComputeShader computeShader;
 
+    [SerializeField, Range(0f, 2f)] 
+    public float jitterStrength;
+
     public float grassSapcing = 0.1f;
     public int resolution = 128;
 
@@ -18,7 +21,10 @@ public class Glass : MonoBehaviour
         resolutionID = Shader.PropertyToID("_Resolution");
     private static readonly int
         grassSpacingID = Shader.PropertyToID("_GlassSpacing");
-
+    private static readonly int
+        jitterStrengthID = Shader.PropertyToID("_JitterStrength");
+    
+    
     private ComputeBuffer grassBladesBuffer;
 
     private void Awake()
@@ -69,6 +75,7 @@ public class Glass : MonoBehaviour
         computeShader.SetInt(resolutionID, resolution);
         computeShader.SetFloat(grassSpacingID, grassSapcing);
         computeShader.SetBuffer(0, grassBladesBufferID, grassBladesBuffer);
+        computeShader.Dispatch(0, resolutionID, 1, 1);
     }
 
     private void Dispose()

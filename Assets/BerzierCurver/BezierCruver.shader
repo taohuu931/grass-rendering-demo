@@ -38,6 +38,17 @@ Shader "Unlit/BezierCruver"
 
             #include "BezierCurver.hlsl"
 
+            struct GrassBlade 
+            {
+                float3 position;
+            };
+            
+            //定义顶点各项属性的缓冲区
+            StructuredBuffer<GrassBlade> _GrassBlades;
+            StructuredBuffer<int> Triangles;
+            StructuredBuffer<float> Colors;
+            StructuredBuffer<float2> UVs;
+            
             // 名字必须和 Properties 完全一致
             float  _Height;
             float  _BladeWidth;
@@ -57,9 +68,8 @@ Shader "Unlit/BezierCruver"
             
             struct Attributes
             {
-                float4 vertex : POSITION;
-                float4 color  : COLOR;
-                float2 texcoord : TEXCOORD1;
+                uint vertexID : SV_VertexID;
+                uint instanceID : SV_InstanceID;
             };
 
             struct Varyings
@@ -107,14 +117,21 @@ Shader "Unlit/BezierCruver"
                 float3 p1 = float3(0, 0, 0);
                 float3 p2 = float3(0, 0, 0);
                 GetP1P2(p0, p3, p1, p2);  // 注意顺序：p0, p3, 然后 out p1, out p2
+                
+                int positionIndex = Triangles[IN.vertexID];
+                float4 vextexColor = Colors[positionIndex];
+                float2 vextexUV = UVs[positionIndex];
+                
+                GrassBlade blade = _GrassBlades[IN.instanceID];
 
-                float  t         = IN.color.r;
+                float  t         = vextexColor.r;
                 float3 centerPos = BezierEvaluate(p0, p1, p2, p3, t);
 
                 float  width     = _BladeWidth * (1.0 - t * _TaperAmount);
-                float  side      = IN.color.g * 2.0 - 1.0;
-                float3 vertexPos = centerPos + float3(0, 0, side * width);
+                float  side      = vextexColor.g * 2.0 - 1.0;
+                float3 worldPos  = blade.position + float3(0, 0, side * width);
                 
+                // 根据切线实现基于法线偏移的伪厚度效果
                 float3 tangent = normalize(BezierTangent(p0, p1, p2, p3, t));
                 float3 normal = normalize(cross(tangent, float3(0, 0, 1)));
                 
@@ -122,11 +139,12 @@ Shader "Unlit/BezierCruver"
                 curvedNorm += side * _CurvedNormalAmount;
                 curvedNorm = normalize(curvedNorm);
 
-                OUT.positionCS = TransformObjectToHClip(vertexPos);
-                OUT.curvedNorm = TransformObjectToWorldNormal(curvedNorm);
-                OUT.orginalNorm = TransformObjectToWorldNormal(normal);
-                OUT.positionWS = TransformObjectToWorld(vertexPos);
-                OUT.uv = IN.texcoord;
+                // 计算最终的顶点位置
+                OUT.positionCS = TransformWorldToHClip(worldPos);
+                OUT.curvedNorm = curvedNorm;
+                OUT.orginalNorm = normal;
+                OUT.positionWS = worldPos;
+                OUT.uv = vextexUV;
                 OUT.t = t;
                 
                 return OUT;
@@ -141,7 +159,7 @@ Shader "Unlit/BezierCruver"
                 Light mainLight = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
                 float3 v = normalize(_WorldSpaceCameraPos - i.positionWS);
                 
-                // 贴图颜色（草叶纹理细节）
+                // 贴图基础色（草叶纹理细节）
                 float3 grassAlbedo = saturate(_GrassAlbedo.Sample(sampler_GrassAlbedo, i.uv));
 
                 // 根部到叶尖的颜色渐变（根部深绿→叶尖浅绿）
@@ -152,9 +170,11 @@ Shader "Unlit/BezierCruver"
 
                 // 光泽度（从贴图R通道读，反相是因为贴图存的是粗糙度）
                 float gloss = (1 - _GrassGloss.Sample(sampler_GrassGloss, i.uv).r) * 0.2;
-                                
+                    
+                // 基于球谐函数计算全局光照
                 half GI = SampleSH(n);
                 
+                // 计算BRDF
                 BRDFData brdfData;
                 half alpha = 1;
                 InitializeBRDFData(albedo, 0, half3(1,1,1), gloss, alpha, brdfData);
@@ -163,8 +183,6 @@ Shader "Unlit/BezierCruver"
                 float3 finalColor = GI * albedo                          // 环境间接光
                   + directBRDF * (mainLight.shadowAttenuation            // 直接光 × 阴影
                                 * mainLight.distanceAttenuation);        // × 距离衰减
-                
-                // float col = float4(finalColor, grassCol.a);
                 
                 return half4(finalColor, grassCol.a);
             }

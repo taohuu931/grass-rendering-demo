@@ -11,15 +11,15 @@ public class GrassBladeMesh : MonoBehaviour
 
     void Start()
     {
-        GetComponent<MeshFilter>().mesh = BuildMesh();
+        GetComponent<MeshFilter>().mesh = BuildMesh(segments, height, width, tipSharpness);
     }
 
-    Mesh BuildMesh()
+    public static Mesh BuildMesh(int segments, float height, float width, float tipSharpness)
     {
         int vertCount = (segments + 1) * 2;
         var verts  = new Vector3[vertCount];
         var uvs    = new Vector2[vertCount];
-        var colors = new Color[vertCount];   // ← 新增
+        var colors = new Color[vertCount];
         var tris   = new int[segments * 6];
 
         for (int i = 0; i <= segments; i++)
@@ -35,9 +35,8 @@ public class GrassBladeMesh : MonoBehaviour
             uvs[vi]     = new Vector2(0, t);
             uvs[vi + 1] = new Vector2(1, t);
 
-            // R = t（贝塞尔参数），G = 左0右1，B = 0
-            colors[vi]     = new Color(t, 0, 0);   // 左顶点
-            colors[vi + 1] = new Color(t, 1, 0);   // 右顶点
+            colors[vi]     = new Color(t, 0, 0);
+            colors[vi + 1] = new Color(t, 1, 0);
         }
 
         for (int i = 0; i < segments; i++)
@@ -50,7 +49,7 @@ public class GrassBladeMesh : MonoBehaviour
         var mesh = new Mesh { name = "GrassBlade" };
         mesh.vertices  = verts;
         mesh.uv        = uvs;
-        mesh.colors    = colors;   // ← 新增
+        mesh.colors    = colors;
         mesh.triangles = tris;
         mesh.RecalculateNormals();
         return mesh;
@@ -60,7 +59,7 @@ public class GrassBladeMesh : MonoBehaviour
     void OnValidate() // Inspector 里改参数时实时刷新
     {
         var mf = GetComponent<MeshFilter>();
-        if (mf) mf.mesh = BuildMesh();
+        if (mf) mf.mesh = BuildMesh(segments, height, width, tipSharpness);
     }
 #endif
     

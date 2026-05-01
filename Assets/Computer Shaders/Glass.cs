@@ -27,7 +27,7 @@ public class Glass : MonoBehaviour
     
     //通过ID关联GlassCS里的computer shader参数
     private static readonly int
-        grassBladesBufferID = Shader.PropertyToID("_GlassBlade");
+        grassBladesBufferID = Shader.PropertyToID("_GrassBlades");
     private static readonly int
         resolutionID = Shader.PropertyToID("_Resolution");
     private static readonly int
@@ -77,7 +77,7 @@ public class Glass : MonoBehaviour
     
     private void InitializeComputeBuffer()
     {
-        grassBladesBuffer = new ComputeBuffer(resolution * resolution, sizeof(float) * 3);
+        grassBladesBuffer = new ComputeBuffer(resolution * resolution, sizeof(float) * 3, ComputeBufferType.Append);
         grassBladesBuffer.SetCounterValue(0);
         
         argsBuffer =  new ComputeBuffer(1, ARGS_STRIDE, ComputeBufferType.IndirectArguments);
@@ -119,10 +119,9 @@ public class Glass : MonoBehaviour
         meshColorsBuffer = CreateBuffer(mesh.colors, sizeof(float) * 4);
         meshUVsBuffer = CreateBuffer(mesh.uv, sizeof(float) * 2);
         
-        material.SetBuffer("_Positions", meshPositionsBuffer);
-        material.SetBuffer("_Triangles", meshTrianglesBuffer);
-        material.SetBuffer("_Colors", meshColorsBuffer);
-        material.SetBuffer("_UVs", meshUVsBuffer);
+        material.SetBuffer("Triangles", meshTrianglesBuffer);
+        material.SetBuffer("Colors", meshColorsBuffer);
+        material.SetBuffer("UVs", meshUVsBuffer);
         material.SetBuffer(grassBladesBufferID, grassBladesBuffer);
     }
     
@@ -144,7 +143,7 @@ public class Glass : MonoBehaviour
     {
         computeShader.SetInt(resolutionID, resolution);
         computeShader.SetFloat(grassSpacingID, grassSapcing);
-        // SetBuffer 的第一个参数是内核索引，这里是 0
+        computeShader.SetFloat(jitterStrengthID, jitterStrength);
         computeShader.SetBuffer(0, grassBladesBufferID, grassBladesBuffer);
     }
 

@@ -5,7 +5,7 @@ Shader "Unlit/BezierCruver"
         [Header(Shape)]
         _Height      ("Height",       Float)  = 1.0
         _BladeWidth  ("Blade Width",  Float)  = 0.5
-        _Tilt        ("Tilt",         Float)  = 0.0
+        _Tilt        ("Tilt",         Float)  = 1.0
         _TaperAmount ("Taper Amount", Float)  = 0.0
         _CurvedNormalAmount ("Curved Normal Amount", Range(0, 5)) = 1.0
         _p1Offset    ("P1 Offset",    Float)  = 0.0
@@ -46,7 +46,7 @@ Shader "Unlit/BezierCruver"
             //定义顶点各项属性的缓冲区
             StructuredBuffer<GrassBlade> _GrassBlades;
             StructuredBuffer<int> Triangles;
-            StructuredBuffer<float> Colors;
+            StructuredBuffer<float4> Colors;
             StructuredBuffer<float2> UVs;
             
             // 名字必须和 Properties 完全一致
@@ -129,7 +129,7 @@ Shader "Unlit/BezierCruver"
 
                 float  width     = _BladeWidth * (1.0 - t * _TaperAmount);
                 float  side      = vextexColor.g * 2.0 - 1.0;
-                float3 worldPos  = blade.position + float3(0, 0, side * width);
+                float3 worldPos  = blade.position + centerPos + float3(0, 0, side * width);
                 
                 // 根据切线实现基于法线偏移的伪厚度效果
                 float3 tangent = normalize(BezierTangent(p0, p1, p2, p3, t));

@@ -6,7 +6,7 @@ struct GlassBlade
     float3 position;
 };
 
-AppendStructuredBuffer<GlassBlade> _GlassBlade;
+AppendStructuredBuffer<GlassBlade> _GrassBlades;
 
 uint _Resolution;       // 草叶网格分辨率
 float _GlassSpacing;    // 草叶间距
@@ -23,7 +23,7 @@ float2 HashFloat2(float2 p)
 [numthreads(8,8,1)]
 void CSMain (uint3 id : SV_DispatchThreadID)
 {
-    if (id.x >= _Resolution || id.y >= _Resolution)
+    if (id.x < _Resolution && id.y < _Resolution)
     {
         float3 position = float3(id.x * _GlassSpacing, 0.0, id.y * _GlassSpacing);
         float2 hash = HashFloat2(id.xy);
@@ -31,6 +31,6 @@ void CSMain (uint3 id : SV_DispatchThreadID)
         position.xz += jitter;
         
         GlassBlade blade = { position };
-        _GlassBlade.Append(blade);
+        _GrassBlades.Append(blade);
     }
 }

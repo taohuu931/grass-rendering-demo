@@ -1,6 +1,3 @@
-using System;
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 public class Glass : MonoBehaviour
@@ -10,22 +7,21 @@ public class Glass : MonoBehaviour
     [Range(0.1f, 3f)] public float height = 1f;
     [Range(0.01f, 0.3f)] public float width = 0.08f;
     [Range(0.1f, 1f)] public float tipSharpness = 0.6f;
-    
+
     [SerializeField]
     private ComputeShader computeShader;
 
-    [SerializeField, Range(0f, 2f)] 
+    [SerializeField, Range(0f, 2f)]
     public float jitterStrength;
-    
+
     public float grassSapcing = 0.1f;
     public int resolution = 128;
-    
-    [SerializeField] 
+
+    [SerializeField]
     public Material material;
 
     public Camera cam;
-    
-    //通过ID关联GlassCS里的computer shader参数
+
     private static readonly int
         grassBladesBufferID = Shader.PropertyToID("_GrassBlades");
     private static readonly int
@@ -34,28 +30,57 @@ public class Glass : MonoBehaviour
         grassSpacingID = Shader.PropertyToID("_GlassSpacing");
     private static readonly int
         jitterStrengthID = Shader.PropertyToID("_JitterStrength");
-    
-    
+    private static readonly int
+        heightID = Shader.PropertyToID("_Height");
+    private static readonly int
+        bladeWidthID = Shader.PropertyToID("_BladeWidth");
+
     private ComputeBuffer grassBladesBuffer;
     private ComputeBuffer argsBuffer;
     private ComputeBuffer meshTrianglesBuffer;
     private ComputeBuffer meshPositionsBuffer;
     private ComputeBuffer meshColorsBuffer;
     private ComputeBuffer meshUVsBuffer;
-        private const int ARGS_STRIDE = sizeof(uint) * 5;
+    private const int ARGS_STRIDE = sizeof(uint) * 5;
     private Mesh clonedMesh;
     private Bounds bounds;
-    
+
+    // 缓存上一次的参数值，用于检测变化
+    private int _cachedSegments;
+    private float _cachedTipSharpness;
+    private float _cachedHeight;
+    private float _cachedWidth;
+    private float _cachedJitterStrength;
+    private float _cachedGrassSpacing;
+    private int _cachedResolution;
+
     private void Awake()
     {
         Initialize();
-        
         bounds = new Bounds(Vector3.zero, Vector3.one * 10000f);
+        CacheCurrentParams();
     }
 
     void Update()
     {
-        UpdateGpuParameters();
+        SyncMaterialProperties();
+
+        bool meshChanged = segments != _cachedSegments || tipSharpness != _cachedTipSharpness;
+        bool bufferChanged = resolution != _cachedResolution;
+
+        if (bufferChanged)
+        {
+            RebuildComputeBuffer();
+        }
+
+        if (meshChanged || bufferChanged)
+        {
+            RebuildMesh();
+            material.SetBuffer(grassBladesBufferID, grassBladesBuffer);
+        }
+
+        CacheCurrentParams();
+        DispatchComputeShader();
     }
 
     void LateUpdate()
@@ -68,30 +93,57 @@ public class Glass : MonoBehaviour
         Dispose();
     }
 
+    private void CacheCurrentParams()
+    {
+        _cachedSegments = segments;
+        _cachedTipSharpness = tipSharpness;
+        _cachedHeight = height;
+        _cachedWidth = width;
+        _cachedJitterStrength = jitterStrength;
+        _cachedGrassSpacing = grassSapcing;
+        _cachedResolution = resolution;
+    }
+
+    private void SyncMaterialProperties()
+    {
+        if (material == null) return;
+        material.SetFloat(heightID, height);
+        material.SetFloat(bladeWidthID, width);
+    }
+
     private void Initialize()
     {
         InitializeComputeBuffer();
-        
-        SetupMeshBuffer();
+        RebuildMesh();
+        SyncMaterialProperties();
     }
-    
+
     private void InitializeComputeBuffer()
     {
         grassBladesBuffer = new ComputeBuffer(resolution * resolution, sizeof(float) * 3, ComputeBufferType.Append);
         grassBladesBuffer.SetCounterValue(0);
-        
-        argsBuffer =  new ComputeBuffer(1, ARGS_STRIDE, ComputeBufferType.IndirectArguments);
+        argsBuffer = new ComputeBuffer(1, ARGS_STRIDE, ComputeBufferType.IndirectArguments);
     }
 
-    private void SetupMeshBuffer()
+    private void RebuildComputeBuffer()
     {
+        grassBladesBuffer?.Release();
+        argsBuffer?.Release();
+        InitializeComputeBuffer();
+    }
+
+    private void RebuildMesh()
+    {
+        meshTrianglesBuffer?.Release();
+        meshPositionsBuffer?.Release();
+        meshColorsBuffer?.Release();
+        meshUVsBuffer?.Release();
+
         clonedMesh = GrassBladeMesh.BuildMesh(segments, height, width, tipSharpness);
         clonedMesh.name = "Grass Mesh";
-        
+
         CreateComputeBufferForMesh(clonedMesh);
-        
-        // 为 DrawMeshInstancedIndirect 设置参数
-        // 参数分别是：index count per instance, instance count, start index location, base vertex location, start instance location.
+
         uint[] args = new uint[5] { 0, 0, 0, 0, 0 };
         args[0] = (uint)clonedMesh.GetIndexCount(0);
         args[1] = 0; // 实例数量，稍后由 CopyCount 填充
@@ -105,46 +157,32 @@ public class Glass : MonoBehaviour
         var buffer = new ComputeBuffer(data.Length, stride);
         buffer.SetData(data);
         return buffer;
-        
     }
+
     private void CreateComputeBufferForMesh(Mesh mesh)
     {
-        int[] triangles = mesh.triangles;
-        Vector3[] positions = mesh.vertices;
-        Color[] colors = mesh.colors;
-        Vector2[] uvs = mesh.uv;
-        
         meshTrianglesBuffer = CreateBuffer(mesh.triangles, sizeof(int));
         meshPositionsBuffer = CreateBuffer(mesh.vertices, sizeof(float) * 3);
         meshColorsBuffer = CreateBuffer(mesh.colors, sizeof(float) * 4);
         meshUVsBuffer = CreateBuffer(mesh.uv, sizeof(float) * 2);
-        
+
         material.SetBuffer("Triangles", meshTrianglesBuffer);
         material.SetBuffer("Colors", meshColorsBuffer);
         material.SetBuffer("UVs", meshUVsBuffer);
         material.SetBuffer(grassBladesBufferID, grassBladesBuffer);
     }
-    
-    private void UpdateGpuParameters()
-    {
-       grassBladesBuffer.SetCounterValue(0);
 
-       SetupComputerShader();
-       
-       // 假设 Compute Shader 的线程组大小为 [numthreads(8,8,1)]
-       // 我们需要计算覆盖 resolution * resolution 网格所需的线程组数量
-       int threadGroups = Mathf.CeilToInt(resolution / 8.0f);
-       
-       // 使用正确的内核索引 0 来分发 Compute Shader
-       computeShader.Dispatch(0, threadGroups, threadGroups, 1);
-    }
-
-    private void SetupComputerShader()
+    private void DispatchComputeShader()
     {
+        grassBladesBuffer.SetCounterValue(0);
+
         computeShader.SetInt(resolutionID, resolution);
         computeShader.SetFloat(grassSpacingID, grassSapcing);
         computeShader.SetFloat(jitterStrengthID, jitterStrength);
         computeShader.SetBuffer(0, grassBladesBufferID, grassBladesBuffer);
+
+        int threadGroups = Mathf.CeilToInt(resolution / 8.0f);
+        computeShader.Dispatch(0, threadGroups, threadGroups, 1);
     }
 
     private void Dispose()
@@ -157,22 +195,9 @@ public class Glass : MonoBehaviour
         meshUVsBuffer?.Release();
     }
 
-    //渲染草叶
     private void RenderGrass()
     {
-        // 从 grassBladesBuffer 中获取实例数量，并将其写入 argsBuffer 的第二个参数（偏移量为 sizeof(uint)）
         ComputeBuffer.CopyCount(grassBladesBuffer, argsBuffer, sizeof(uint));
-        
         Graphics.DrawMeshInstancedIndirect(clonedMesh, 0, material, bounds, argsBuffer);
     }
-    
-    private void DisposeComputerBuffer(ComputeBuffer buffer)
-    {
-        if (grassBladesBuffer != null)
-        {
-            buffer.Dispose();
-            buffer = null;
-        }
-    }
-    
 }

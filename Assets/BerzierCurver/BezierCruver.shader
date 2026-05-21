@@ -10,6 +10,7 @@ Shader "Unlit/BezierCruver"
         _CurvedNormalAmount ("Curved Normal Amount", Range(0, 5)) = 1.0
         _p1Offset    ("P1 Offset",    Float)  = 0.0
         _p2Offset    ("P2 Offset",    Float)  = 0.0
+        _TipJitterStrength  ("Tip Jitter Strength", Float) = 0.8
         _BaseColor   ("Base Color",   Color)  = (0.2, 0.6, 0.1, 1)
         
         [Header(Shading)]
@@ -57,6 +58,7 @@ Shader "Unlit/BezierCruver"
             float  _CurvedNormalAmount;
             float  _p1Offset;
             float  _p2Offset;
+            float  _TipJitterStength;
             float4 _BaseColor;
             
             float4  _TopColor;

@@ -6,6 +6,15 @@
 // 用法：在 Shader 中 #include "BezierCurver.hlsl"
 // ─────────────────────────────────────────────
 
+
+// ── Hash 函数：输入任意 float2，输出 [0,1] 的伪随机 float2
+  float2 HashFloat2(float2 p)
+  {
+      float  t = dot(p, float2(12.9898, 78.233));
+      float2 q = float2(t, t * 1.61803398875);
+      return frac(sin(q) * 43758.5453);
+  }
+
 // 核心插值：给定四个控制点和参数 t，返回曲线上的点
 // t ∈ [0,1]，0 = p0 起点，1 = p3 终点
 float3 BezierEvaluate(float3 p0, float3 p1,

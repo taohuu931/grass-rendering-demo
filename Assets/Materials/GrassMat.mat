@@ -46,11 +46,12 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _BladeWidth: 0.32
+    - _BladeWidth: 0.08
     - _CurvedNormalAmount: 1.28
-    - _Height: 4.31
+    - _Height: 1.77
     - _TaperAmount: 0.97
     - _Tilt: 0.9
+    - _TipJitterStrength: 0.8
     - _p1Offset: 0.48
     - _p2Offset: 0.63
     m_Colors:

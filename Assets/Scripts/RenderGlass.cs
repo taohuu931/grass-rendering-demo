@@ -122,6 +122,7 @@ public class Glass : MonoBehaviour
     {
         grassBladesBuffer = new ComputeBuffer(resolution * resolution, sizeof(float) * 3, ComputeBufferType.Append);
         grassBladesBuffer.SetCounterValue(0);
+        
         argsBuffer = new ComputeBuffer(1, ARGS_STRIDE, ComputeBufferType.IndirectArguments);
     }
 

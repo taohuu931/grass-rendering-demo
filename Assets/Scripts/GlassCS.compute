@@ -11,6 +11,7 @@ AppendStructuredBuffer<GlassBlade> _GrassBlades;
 uint _Resolution;       // 草叶网格分辨率
 float _GlassSpacing;    // 草叶间距
 float _JitterStrength;
+float3 _Origin;         // GameObject 世界位置偏移
 
 //用Hash计算让草叶可以向任意方向偏移
 float2 HashFloat2(float2 p)
@@ -29,6 +30,7 @@ void CSMain (uint3 id : SV_DispatchThreadID)
         float2 hash = HashFloat2(id.xy);
         float2 jitter = ((hash * 2.0) - 1.0) * _JitterStrength;
         position.xz += jitter;
+        position += _Origin;
         
         GlassBlade blade = { position };
         _GrassBlades.Append(blade);

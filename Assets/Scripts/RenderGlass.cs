@@ -21,19 +21,19 @@ public class Glass : MonoBehaviour
     public Material material;
 
     public Camera cam;
+    
+    public Texture terrain;
 
     private static readonly int
-        grassBladesBufferID = Shader.PropertyToID("_GrassBlades");
-    private static readonly int
-        resolutionID = Shader.PropertyToID("_Resolution");
-    private static readonly int
-        grassSpacingID = Shader.PropertyToID("_GlassSpacing");
-    private static readonly int
-        jitterStrengthID = Shader.PropertyToID("_JitterStrength");
-    private static readonly int
-        heightID = Shader.PropertyToID("_Height");
-    private static readonly int
-        bladeWidthID = Shader.PropertyToID("_BladeWidth");
+        grassBladesBufferID = Shader.PropertyToID("_GrassBlades"),
+        resolutionID = Shader.PropertyToID("_Resolution"),
+        grassSpacingID = Shader.PropertyToID("_GlassSpacing"),
+        jitterStrengthID = Shader.PropertyToID("_JitterStrength"),
+        heightID = Shader.PropertyToID("_Height"),
+        bladeWidthID = Shader.PropertyToID("_BladeWidth"),
+        originID = Shader.PropertyToID("_Origin");
+    
+        
 
     private ComputeBuffer grassBladesBuffer;
     private ComputeBuffer argsBuffer;
@@ -57,12 +57,13 @@ public class Glass : MonoBehaviour
     private void Awake()
     {
         Initialize();
-        bounds = new Bounds(Vector3.zero, Vector3.one * 10000f);
+        bounds = new Bounds(transform.position, Vector3.one * 10000f);
         CacheCurrentParams();
     }
 
     void Update()
     {
+        bounds.center = transform.position;
         SyncMaterialProperties();
 
         bool meshChanged = segments != _cachedSegments || tipSharpness != _cachedTipSharpness;
@@ -180,6 +181,7 @@ public class Glass : MonoBehaviour
         computeShader.SetInt(resolutionID, resolution);
         computeShader.SetFloat(grassSpacingID, grassSapcing);
         computeShader.SetFloat(jitterStrengthID, jitterStrength);
+        computeShader.SetVector(originID, transform.position);
         computeShader.SetBuffer(0, grassBladesBufferID, grassBladesBuffer);
 
         int threadGroups = Mathf.CeilToInt(resolution / 8.0f);
@@ -198,7 +200,11 @@ public class Glass : MonoBehaviour
 
     private void RenderGrass()
     {
+        //把 grassBladesBuffer里的关于 position的内部计数器写进 argsBuffer 
         ComputeBuffer.CopyCount(grassBladesBuffer, argsBuffer, sizeof(uint));
+        
+        //用 clonedMesh 的顶点格式画 N 个实例。N 和 indexCount 从 argsBuffer 读。
+        //每个顶点怎么变换，去 material 里找 vertex shader 算
         Graphics.DrawMeshInstancedIndirect(clonedMesh, 0, material, bounds, argsBuffer);
     }
 }

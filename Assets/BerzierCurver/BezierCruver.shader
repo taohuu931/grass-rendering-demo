@@ -120,9 +120,9 @@ Shader "Unlit/BezierCruver"
                 float3 p2 = float3(0, 0, 0);
                 GetP1P2(p0, p3, p1, p2);  // 注意顺序：p0, p3, 然后 out p1, out p2
                 
-                int positionIndex = Triangles[IN.vertexID];
-                float4 vextexColor = Colors[positionIndex];
-                float2 vextexUV = UVs[positionIndex];
+                int positionIndex = Triangles[IN.vertexID]; // 从 GPU Buffer 读三角形索引
+                float4 vextexColor = Colors[positionIndex]; // 从 GPU Buffer 读顶点色
+                float2 vextexUV = UVs[positionIndex];       // 从 GPU Buffer 读 UV
                 
                 GrassBlade blade = _GrassBlades[IN.instanceID];
 

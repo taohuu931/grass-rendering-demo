@@ -206,7 +206,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8479075}
-  m_Mesh: {fileID: 1297216090}
+  m_Mesh: {fileID: 1514855727}
 --- !u!4 &8479079
 Transform:
   m_ObjectHideFlags: 0
@@ -599,7 +599,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!43 &1297216090
+--- !u!43 &1514855727
 Mesh:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -794,13 +794,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   segments: 6
-  height: 1.25
+  height: 1.8
   width: 0.06
   tipSharpness: 0.541
   computeShader: {fileID: 7200000, guid: be856f66971096f4cab12dd3bc3120a1, type: 3}
-  jitterStrength: 0
+  jitterStrength: 0.153
   grassSapcing: 0.2
-  resolution: 128
+  resolution: 512
   material: {fileID: 2100000, guid: 4570491fd83134a47ae9e74fc462b948, type: 2}
   cam: {fileID: 0}
   terrain: {fileID: 0}

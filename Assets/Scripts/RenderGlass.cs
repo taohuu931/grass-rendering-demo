@@ -14,6 +14,9 @@ public class Glass : MonoBehaviour
     [SerializeField, Range(0f, 2f)]
     public float jitterStrength;
 
+    [SerializeField, Range(0f, 3.14159f)]
+    public float rotationJitterStrength = 1f;
+
     public float grassSapcing = 0.1f;
     public int resolution = 128;
 
@@ -22,17 +25,26 @@ public class Glass : MonoBehaviour
 
     public Camera cam;
     
-    public Texture terrain;
+    public Terrain terrain;
+
+    [SerializeField]
+    private Texture2D densityMap;
 
     private static readonly int
         grassBladesBufferID = Shader.PropertyToID("_GrassBlades"),
         resolutionID = Shader.PropertyToID("_Resolution"),
         grassSpacingID = Shader.PropertyToID("_GlassSpacing"),
         jitterStrengthID = Shader.PropertyToID("_JitterStrength"),
+        rotationJitterStrengthID = Shader.PropertyToID("_RotationJitterStrength"),
         heightID = Shader.PropertyToID("_Height"),
         bladeWidthID = Shader.PropertyToID("_BladeWidth"),
-        originID = Shader.PropertyToID("_Origin");
-    
+        originID = Shader.PropertyToID("_Origin"),
+        heightMapID = Shader.PropertyToID("_HeightMap"),
+        detailMapID = Shader.PropertyToID("_DetailMap"),
+        terrainPositionID = Shader.PropertyToID("_TerrainPosition"),
+        terrainSizeID = Shader.PropertyToID("_TerrainSize"),
+        heightMultiplierID = Shader.PropertyToID("_HeightMultiplier"),
+        useTerrainID = Shader.PropertyToID("_UseTerrain");
         
 
     private ComputeBuffer grassBladesBuffer;
@@ -121,7 +133,7 @@ public class Glass : MonoBehaviour
 
     private void InitializeComputeBuffer()
     {
-        grassBladesBuffer = new ComputeBuffer(resolution * resolution, sizeof(float) * 3, ComputeBufferType.Append);
+        grassBladesBuffer = new ComputeBuffer(resolution * resolution, sizeof(float) * 4, ComputeBufferType.Append);
         grassBladesBuffer.SetCounterValue(0);
         
         argsBuffer = new ComputeBuffer(1, ARGS_STRIDE, ComputeBufferType.IndirectArguments);
@@ -181,9 +193,26 @@ public class Glass : MonoBehaviour
         computeShader.SetInt(resolutionID, resolution);
         computeShader.SetFloat(grassSpacingID, grassSapcing);
         computeShader.SetFloat(jitterStrengthID, jitterStrength);
+        computeShader.SetFloat(rotationJitterStrengthID, rotationJitterStrength);
         computeShader.SetVector(originID, transform.position);
         computeShader.SetBuffer(0, grassBladesBufferID, grassBladesBuffer);
 
+        bool useTerrain = terrain != null;
+        computeShader.SetBool(useTerrainID, useTerrain);
+
+        if (useTerrain)
+        {
+            computeShader.SetVector(terrainPositionID, terrain.transform.position);
+            computeShader.SetTexture(0, heightMapID, terrain.terrainData.heightmapTexture);
+            computeShader.SetVector(terrainSizeID, new Vector2(terrain.terrainData.size.x, terrain.terrainData.size.z));
+            computeShader.SetFloat(heightMultiplierID, terrain.terrainData.size.y);
+
+            if (densityMap != null)
+                computeShader.SetTexture(0, detailMapID, densityMap);
+            else
+                computeShader.SetTexture(0, detailMapID, Texture2D.whiteTexture);
+        }
+        
         int threadGroups = Mathf.CeilToInt(resolution / 8.0f);
         computeShader.Dispatch(0, threadGroups, threadGroups, 1);
     }

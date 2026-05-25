@@ -34,9 +34,10 @@ Shader "Unlit/BezierCruver"
 
             #include "BezierCurver.hlsl"
 
-            struct GrassBlade 
+            struct GrassBlade
             {
                 float3 position;
+                float rotation;
             };
             
             //定义顶点各项属性的缓冲区
@@ -115,7 +116,15 @@ Shader "Unlit/BezierCruver"
 
                 float  width     = _BladeWidth * (1.0 - t * _TaperAmount);
                 float  side      = vextexColor.g * 2.0 - 1.0;
-                float3 worldPos  = blade.position + centerPos + float3(0, 0, side * width);
+                float3 localPos  = centerPos + float3(0, 0, side * width);
+
+                float s = sin(blade.rotation);
+                float c = cos(blade.rotation);
+                float3 rotatedLocalPos = float3(
+                    localPos.x * c + localPos.z * s,
+                    localPos.y,
+                    -localPos.x * s + localPos.z * c);
+                float3 worldPos = blade.position + rotatedLocalPos;
                 
                 // 根据切线实现基于法线偏移的伪厚度效果
                 float3 tangent = normalize(BezierTangent(p0, p1, p2, p3, t));

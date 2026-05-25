@@ -1,17 +1,29 @@
 // Each #kernel tells which function to compile; you can have many kernels
 #pragma kernel CSMain
 
+#include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Common.hlsl"
+
 struct GlassBlade
 {
     float3 position;
+    float rotation;
 };
 
 AppendStructuredBuffer<GlassBlade> _GrassBlades;
+Texture2D<float4> _HeightMap;
+Texture2D<float4> _DetailMap;
+SamplerState LinearSampler;
 
 uint _Resolution;       // 草叶网格分辨率
 float _GlassSpacing;    // 草叶间距
 float _JitterStrength;
+float _RotationJitterStrength;
 float3 _Origin;         // GameObject 世界位置偏移
+
+float3 _TerrainPosition;
+float2 _TerrainSize;      // 地形的世界空间总尺寸（替代 _HeightMapScale）
+float _HeightMultiplier;
+bool _UseTerrain;
 
 //用Hash计算让草叶可以向任意方向偏移
 float2 HashFloat2(float2 p)
@@ -19,6 +31,23 @@ float2 HashFloat2(float2 p)
     float  t = dot(p, float2(12.9898, 78.233));   
     float2 q = float2(t, t * 1.61803398875);      
     return frac(sin(q) * 43758.5453);             
+}
+
+float SampleHeight(float2 uv)
+{
+    uint w, h;
+    _HeightMap.GetDimensions(w, h);
+    uint2 texelCoord = uint2(uv * float2(w - 1, h - 1));
+    float height = UnpackHeightmap(_HeightMap.Load(int3(texelCoord, 0)));
+    return height * _HeightMultiplier;
+}
+
+float SampleDensity(float2 uv)
+{
+    uint w, h;
+    _DetailMap.GetDimensions(w, h);
+    uint2 texelCoord = uint2(uv * float2(w - 1, h - 1));
+    return _DetailMap.Load(int3(texelCoord, 0)).r;
 }
 
 [numthreads(8,8,1)]
@@ -31,8 +60,26 @@ void CSMain (uint3 id : SV_DispatchThreadID)
         float2 jitter = ((hash * 2.0) - 1.0) * _JitterStrength;
         position.xz += jitter;
         position += _Origin;
-        
-        GlassBlade blade = { position };
+
+        if (_UseTerrain)
+        {
+            // 将世界坐标转为地形 [0,1] UV
+            float2 uv = (position.xz - _TerrainPosition.xz) / _TerrainSize;
+
+            // 超出地形范围则不生草
+            if (uv.x < 0 || uv.x > 1 || uv.y < 0 || uv.y > 1) return;
+
+            // 根据密度图过滤
+            if (SampleDensity(uv) < 0.5) return;
+
+            // 根据高度图设置 Y
+            position.y = _TerrainPosition.y + SampleHeight(uv) * 2;
+        }
+
+        float rotHash = frac(sin(dot(id.xy, float2(78.233, 12.9898))) * 43758.5453);
+        float rotation = (rotHash * 2.0 - 1.0) * _RotationJitterStrength;
+
+        GlassBlade blade = { position, rotation };
         _GrassBlades.Append(blade);
     }
 }

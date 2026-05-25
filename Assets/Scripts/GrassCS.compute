@@ -25,6 +25,15 @@ float2 _TerrainSize;      // 地形的世界空间总尺寸（替代 _HeightMapS
 float _HeightMultiplier;
 bool _UseTerrain;
 
+float3 _WorldSpaceCameraPosition;
+float _DistanceCullStart;
+float _DistanceCullEnd;
+float _DistanceCullMinGrassAmount;
+
+float4x4 _VPMatrix;
+float _FrustumCullNearOffset;
+float _FrustumCullFarOffset;
+
 //用Hash计算让草叶可以向任意方向偏移
 float2 HashFloat2(float2 p)
 {
@@ -49,6 +58,27 @@ float SampleDensity(float2 uv)
     uint2 texelCoord = uint2(uv * float2(w - 1, h - 1));
     return _DetailMap.Load(int3(texelCoord, 0)).r;
 }
+
+uint DistanceCull(float3 worldPos, float hash)
+{
+    float d = distance(worldPos, _WorldSpaceCameraPosition);
+    float distanceSmoothStep = 1 - smoothstep(_DistanceCullStart, _DistanceCullEnd, d);
+    distanceSmoothStep = (distanceSmoothStep * (1 - _DistanceCullMinGrassAmount)) + _DistanceCullMinGrassAmount;
+    return hash < distanceSmoothStep ? 1 : 0;
+}
+
+uint FrustumCull(float3 worldPos)
+{
+    float4 clipPos = mul(_VPMatrix, float4(worldPos, 1));
+
+    return (clipPos.z > clipPos.w
+        || clipPos.z < _FrustumCullNearOffset
+        || clipPos.x < -clipPos.w + _FrustumCullFarOffset
+        || clipPos.x >  clipPos.w - _FrustumCullFarOffset
+        || clipPos.y < -clipPos.w + _FrustumCullNearOffset
+        || clipPos.y >  clipPos.w) ? 0 : 1;
+}
+
 
 [numthreads(8,8,1)]
 void CSMain (uint3 id : SV_DispatchThreadID)
@@ -78,8 +108,17 @@ void CSMain (uint3 id : SV_DispatchThreadID)
 
         float rotHash = frac(sin(dot(id.xy, float2(78.233, 12.9898))) * 43758.5453);
         float rotation = (rotHash * 2.0 - 1.0) * _RotationJitterStrength;
+        
+        uint distanceCull = DistanceCull(position, hash.x);
+        uint frustumCull = FrustumCull(position);
 
-        GlassBlade blade = { position, rotation };
-        _GrassBlades.Append(blade);
+        if (distanceCull == 1 && frustumCull == 1)
+        {
+            GlassBlade blade = { position, rotation };
+            _GrassBlades.Append(blade);
+        }
+        
+        
+        
     }
 }

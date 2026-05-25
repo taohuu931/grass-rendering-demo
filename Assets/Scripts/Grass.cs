@@ -24,6 +24,16 @@ public class Glass : MonoBehaviour
     public Material material;
 
     public Camera cam;
+
+    [Header("Cullling")] 
+    public float distanceCullStart;
+    public float distanceCullEnd;
+    [Range(0f, 1f)]
+    public float distanceCullMinGrassAmount;
+
+    public float frustumCullNearOffset;
+    public float frustumCullFarOffset;
+    
     
     public Terrain terrain;
 
@@ -44,8 +54,14 @@ public class Glass : MonoBehaviour
         terrainPositionID = Shader.PropertyToID("_TerrainPosition"),
         terrainSizeID = Shader.PropertyToID("_TerrainSize"),
         heightMultiplierID = Shader.PropertyToID("_HeightMultiplier"),
-        useTerrainID = Shader.PropertyToID("_UseTerrain");
-        
+        useTerrainID = Shader.PropertyToID("_UseTerrain"),
+        distanceCullStartID = Shader.PropertyToID("_DistanceCullStart"),
+        distanceCullEndID = Shader.PropertyToID("_DistanceCullEnd"),
+        distanceCullminGrassAmountID = Shader.PropertyToID("_distanceCullminGrassAmount"),
+        worldSpaceCameraPositionID = Shader.PropertyToID("_WorldSpaceCameraPosition"),
+        vpMatrixID = Shader.PropertyToID("_VPMatrix"),
+        frustumCullNearOffsetID = Shader.PropertyToID("_FrustumCullNearOffset"),
+        frustumCullFarOffsetID = Shader.PropertyToID("_FrustumCullFarOffset");
 
     private ComputeBuffer grassBladesBuffer;
     private ComputeBuffer argsBuffer;
@@ -212,6 +228,18 @@ public class Glass : MonoBehaviour
             else
                 computeShader.SetTexture(0, detailMapID, Texture2D.whiteTexture);
         }
+        
+        computeShader.SetFloat(distanceCullStartID, distanceCullStart);
+        computeShader.SetFloat(distanceCullEndID, distanceCullEnd);
+        computeShader.SetFloat(distanceCullminGrassAmountID, distanceCullMinGrassAmount);
+        computeShader.SetFloat(frustumCullNearOffsetID, frustumCullNearOffset);
+        computeShader.SetFloat(frustumCullFarOffsetID, frustumCullFarOffset);
+        
+        computeShader.SetVector(worldSpaceCameraPositionID, cam.transform.position);
+        
+        Matrix4x4 projectionMatrix = GL.GetGPUProjectionMatrix(cam.projectionMatrix, false);
+        Matrix4x4 viewProjectionMatrix = projectionMatrix * cam.worldToCameraMatrix;
+        computeShader.SetMatrix(vpMatrixID, viewProjectionMatrix);
         
         int threadGroups = Mathf.CeilToInt(resolution / 8.0f);
         computeShader.Dispatch(0, threadGroups, threadGroups, 1);

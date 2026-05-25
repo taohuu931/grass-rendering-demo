@@ -46,16 +46,16 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _BladeWidth: 0.06
-    - _CurvedNormalAmount: 1.28
-    - _Height: 1.8
+    - _BladeWidth: 0.114
+    - _CurvedNormalAmount: 1.48
+    - _Height: 1.32
     - _TaperAmount: 0.97
     - _Tilt: 0.9
     - _TipJitterStrength: 0.8
     - _p1Offset: 0.48
     - _p2Offset: 0.63
     m_Colors:
-    - _BaseColor: {r: 0.15936023, g: 0.408805, b: 0.09641621, a: 1}
-    - _ButtomColor: {r: 0.1441192, g: 0.41509432, b: 0.03785447, a: 1}
-    - _TopColor: {r: 0.8609547, g: 0.8867924, b: 0.25376746, a: 1}
+    - _BaseColor: {r: 0.22110218, g: 0.5660378, b: 0.13349938, a: 1}
+    - _ButtomColor: {r: 0.10689649, g: 0.27672952, b: 0.03741935, a: 1}
+    - _TopColor: {r: 0.5186238, g: 0.69182384, b: 0.13705936, a: 1}
   m_BuildTextureStacks: []

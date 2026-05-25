@@ -56,6 +56,6 @@ Material:
     - _p2Offset: 0.63
     m_Colors:
     - _BaseColor: {r: 0.22110218, g: 0.5660378, b: 0.13349938, a: 1}
-    - _ButtomColor: {r: 0.10689649, g: 0.27672952, b: 0.03741935, a: 1}
-    - _TopColor: {r: 0.5186238, g: 0.69182384, b: 0.13705936, a: 1}
+    - _ButtomColor: {r: 0.10232847, g: 0.23270428, b: 0.05195597, a: 1}
+    - _TopColor: {r: 0.6266316, g: 0.7484276, b: 0.3459712, a: 1}
   m_BuildTextureStacks: []

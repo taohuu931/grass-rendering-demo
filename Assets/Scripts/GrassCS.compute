@@ -33,6 +33,7 @@ float _DistanceCullMinGrassAmount;
 float4x4 _VPMatrix;
 float _FrustumCullNearOffset;
 float _FrustumCullFarOffset;
+bool _EnableCulling;
 
 //用Hash计算让草叶可以向任意方向偏移
 float2 HashFloat2(float2 p)
@@ -109,14 +110,17 @@ void CSMain (uint3 id : SV_DispatchThreadID)
         float rotHash = frac(sin(dot(id.xy, float2(78.233, 12.9898))) * 43758.5453);
         float rotation = (rotHash * 2.0 - 1.0) * _RotationJitterStrength;
         
-        uint distanceCull = DistanceCull(position, hash.x);
-        uint frustumCull = FrustumCull(position);
-
-        if (distanceCull == 1 && frustumCull == 1)
+        if (_EnableCulling)
         {
-            GlassBlade blade = { position, rotation };
-            _GrassBlades.Append(blade);
+            uint distanceCull = DistanceCull(position, hash.x);
+            uint frustumCull = FrustumCull(position);
+
+            if (distanceCull == 0 || frustumCull == 0)
+                return;
         }
+
+        GlassBlade blade = { position, rotation };
+        _GrassBlades.Append(blade);
         
         
         

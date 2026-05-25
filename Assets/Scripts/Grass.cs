@@ -25,7 +25,8 @@ public class Glass : MonoBehaviour
 
     public Camera cam;
 
-    [Header("Cullling")] 
+    [Header("Cullling")]
+    public bool enableCulling = true;
     public float distanceCullStart;
     public float distanceCullEnd;
     [Range(0f, 1f)]
@@ -34,7 +35,7 @@ public class Glass : MonoBehaviour
     public float frustumCullNearOffset;
     public float frustumCullFarOffset;
     
-    
+    [Header("Terrain")]
     public Terrain terrain;
 
     [SerializeField]
@@ -61,7 +62,8 @@ public class Glass : MonoBehaviour
         worldSpaceCameraPositionID = Shader.PropertyToID("_WorldSpaceCameraPosition"),
         vpMatrixID = Shader.PropertyToID("_VPMatrix"),
         frustumCullNearOffsetID = Shader.PropertyToID("_FrustumCullNearOffset"),
-        frustumCullFarOffsetID = Shader.PropertyToID("_FrustumCullFarOffset");
+        frustumCullFarOffsetID = Shader.PropertyToID("_FrustumCullFarOffset"),
+        enableCullingID = Shader.PropertyToID("_EnableCulling");
 
     private ComputeBuffer grassBladesBuffer;
     private ComputeBuffer argsBuffer;
@@ -232,6 +234,7 @@ public class Glass : MonoBehaviour
         computeShader.SetFloat(distanceCullStartID, distanceCullStart);
         computeShader.SetFloat(distanceCullEndID, distanceCullEnd);
         computeShader.SetFloat(distanceCullminGrassAmountID, distanceCullMinGrassAmount);
+        computeShader.SetBool(enableCullingID, enableCulling);
         computeShader.SetFloat(frustumCullNearOffsetID, frustumCullNearOffset);
         computeShader.SetFloat(frustumCullFarOffsetID, frustumCullFarOffset);
         

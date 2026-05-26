@@ -1,7 +1,11 @@
 {
   "permissions": {
     "allow": [
-      "Bash(mktemp *)"
+      "Bash(mktemp *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "WebFetch(domain:zhuanlan.zhihu.com)",
+      "WebSearch"
     ]
   }
 }

@@ -35,15 +35,6 @@ public class Glass : MonoBehaviour
     public float frustumCullNearOffset;
     public float frustumCullFarOffset;
     
-    [Header("PBR")]
-    [Range(0f, 1f)] public float metallic = 0f;
-    [Range(0f, 1f)] public float roughness = 0.7f;
-    public Color subsurfaceColor = new Color(0.1f, 0.3f, 0.0f, 1f);
-    [Range(0f, 2f)] public float subsurfaceStrength = 0.5f;
-    [Range(0f, 1f)] public float subsurfaceDistortion = 0.5f;
-    [Range(0.1f, 16f)] public float subsurfacePower = 2.0f;
-    [Range(0f, 1f)] public float subsurfaceAmbient = 0.0f;
-
     [Header("Terrain")]
     public Terrain terrain;
 
@@ -72,14 +63,7 @@ public class Glass : MonoBehaviour
         vpMatrixID = Shader.PropertyToID("_VPMatrix"),
         frustumCullNearOffsetID = Shader.PropertyToID("_FrustumCullNearOffset"),
         frustumCullFarOffsetID = Shader.PropertyToID("_FrustumCullFarOffset"),
-        enableCullingID = Shader.PropertyToID("_EnableCulling"),
-        metallicID = Shader.PropertyToID("_Metallic"),
-        roughnessID = Shader.PropertyToID("_Roughness"),
-        subsurfaceColorID = Shader.PropertyToID("_SubsurfaceColor"),
-        subsurfaceStrengthID = Shader.PropertyToID("_SubsurfaceStrength"),
-        subsurfaceDistortionID = Shader.PropertyToID("_SubsurfaceDistortion"),
-        subsurfacePowerID = Shader.PropertyToID("_SubsurfacePower"),
-        subsurfaceAmbientID = Shader.PropertyToID("_SubsurfaceAmbient");
+        enableCullingID = Shader.PropertyToID("_EnableCulling");
 
     private ComputeBuffer grassBladesBuffer;
     private ComputeBuffer argsBuffer;
@@ -156,13 +140,6 @@ public class Glass : MonoBehaviour
         if (material == null) return;
         material.SetFloat(heightID, height);
         material.SetFloat(bladeWidthID, width);
-        material.SetFloat(metallicID, metallic);
-        material.SetFloat(roughnessID, roughness);
-        material.SetColor(subsurfaceColorID, subsurfaceColor);
-        material.SetFloat(subsurfaceStrengthID, subsurfaceStrength);
-        material.SetFloat(subsurfaceDistortionID, subsurfaceDistortion);
-        material.SetFloat(subsurfacePowerID, subsurfacePower);
-        material.SetFloat(subsurfaceAmbientID, subsurfaceAmbient);
     }
 
     private void Initialize()

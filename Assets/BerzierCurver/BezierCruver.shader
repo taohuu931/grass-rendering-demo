@@ -13,15 +13,6 @@ Shader "Unlit/BezierCruver"
         _TipJitterStrength  ("Tip Jitter Strength", Float) = 0.8
         _BaseColor   ("Base Color",   Color)  = (0.2, 0.6, 0.1, 1)
 
-        [Header(PBR)]
-        _Metallic            ("Metallic",            Range(0,1)) = 0.0
-        _Roughness           ("Roughness",           Range(0,1)) = 0.7
-        _SubsurfaceColor     ("Subsurface Color",    Color)      = (0.1, 0.3, 0.0, 1)
-        _SubsurfaceStrength  ("Subsurface Strength", Range(0,2)) = 0.5
-        _SubsurfaceDistortion("Subsurface Distortion", Range(0,1)) = 0.5
-        _SubsurfacePower     ("Subsurface Power",   Range(0.1, 16)) = 2.0
-        _SubsurfaceAmbient   ("Subsurface Ambient", Range(0,1)) = 0.0
-
         [Header(Shading)]
         _TopColor    ("Top Color",    Color)  = (0.9, 0.8, 0.0,  1)
         _ButtomColor ("Buttom Color", Color)  = (0.1, 0.3, 0.05, 1)
@@ -68,14 +59,6 @@ Shader "Unlit/BezierCruver"
             
             float4  _TopColor;
             float4  _ButtomColor;
-
-            float  _Metallic;
-            float  _Roughness;
-            float4 _SubsurfaceColor;
-            float  _SubsurfaceStrength;
-            float  _SubsurfaceDistortion;
-            float  _SubsurfacePower;
-            float  _SubsurfaceAmbient;
 
             struct Attributes
             {
@@ -154,12 +137,8 @@ Shader "Unlit/BezierCruver"
                 curvedNorm += side * _CurvedNormalAmount;
                 curvedNorm = normalize(curvedNorm);
 
-                float3 rotatedNormal = float3(
-                    curvedNorm.x * c + curvedNorm.z * s,
-                    curvedNorm.y,
-                    -curvedNorm.x * s + curvedNorm.z * c);
                 OUT.worldPos = worldPos;
-                OUT.worldNormal = rotatedNormal;
+                OUT.worldNormal = curvedNorm;
                 OUT.positionCS = TransformWorldToHClip(worldPos);
                 OUT.t = t;
                 return OUT;
@@ -168,42 +147,13 @@ Shader "Unlit/BezierCruver"
             half4 frag(Varyings i, bool isFrontFace : SV_IsFrontFace) : SV_Target
             {
                 half3 albedo = lerp(_ButtomColor.rgb, _TopColor.rgb, i.t);
-                float3 viewDirWS = GetWorldSpaceNormalizeViewDir(i.worldPos);
+                float3 N = isFrontFace ? i.worldNormal : -i.worldNormal;
+                Light mainLight = GetMainLight();
 
-                if (isFrontFace)
-                {
-                    half perceptualRoughness = 1.0 - _Roughness;
-                    half3 brdfSpecular = lerp(kDieletricSpec.rgb, albedo, _Metallic);
+                half3 diffuse = albedo * saturate(dot(N, mainLight.direction)) * mainLight.color;
+                half3 color = diffuse + SampleSH(N) * albedo * 0.5;
 
-                    BRDFData brdfData = (BRDFData)0;
-                    brdfData.albedo = albedo;
-                    brdfData.diffuse = albedo * OneMinusReflectivityMetallic(_Metallic);
-                    brdfData.specular = brdfSpecular;
-                    brdfData.reflectivity = 1.0 - OneMinusReflectivityMetallic(_Metallic);
-                    brdfData.perceptualRoughness = perceptualRoughness;
-                    brdfData.roughness = max(PerceptualRoughnessToRoughness(perceptualRoughness), HALF_MIN);
-                    brdfData.roughness2 = max(brdfData.roughness * brdfData.roughness, HALF_MIN_SQRT);
-                    brdfData.grazingTerm = saturate(perceptualRoughness + brdfData.reflectivity);
-                    brdfData.normalizationTerm = brdfData.roughness * 4.0 + 2.0;
-                    brdfData.roughness2MinusOne = brdfData.roughness2 - 1.0;
-
-                    half3 color = LightingPhysicallyBased(brdfData, GetMainLight(), i.worldNormal, viewDirWS);
-                    color += SampleSH(i.worldNormal) * albedo * 0.5;
-
-                    return half4(color, 1.0);
-                }
-                else
-                {
-                    float3 L = GetMainLight().direction;
-                    float3 H = normalize(L + i.worldNormal * _SubsurfaceDistortion);
-                    float  VdotH = pow(saturate(dot(viewDirWS, -H)), _SubsurfacePower);
-                    float3 I = (VdotH + _SubsurfaceAmbient) * i.t * _SubsurfaceStrength;
-
-                    half3 color = _SubsurfaceColor * GetMainLight().color * I;
-                    color += SampleSH(-i.worldNormal) * _SubsurfaceColor * 0.3;
-
-                    return half4(color, 1.0);
-                }
+                return half4(color, 1.0);
             }
             ENDHLSL
         }

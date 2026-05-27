@@ -26,7 +26,7 @@ RenderSettings:
   m_AmbientIntensity: 1
   m_AmbientMode: 0
   m_SubtractiveShadowColor: {r: 0.42, g: 0.478, b: 0.627, a: 1}
-  m_SkyboxMaterial: {fileID: 2100000, guid: 7c86d4abbd33b564b9e773aceadb8572, type: 2}
+  m_SkyboxMaterial: {fileID: 10304, guid: 0000000000000000f000000000000000, type: 0}
   m_HaloStrength: 0.5
   m_FlareStrength: 1
   m_FlareFadeSpeed: 3
@@ -206,7 +206,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8479075}
-  m_Mesh: {fileID: 1422475028}
+  m_Mesh: {fileID: 1543360419}
 --- !u!4 &8479079
 Transform:
   m_ObjectHideFlags: 0
@@ -316,13 +316,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 410087039}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.40821788, y: -0.23456968, z: 0.10938163, w: 0.8754261}
-  m_LocalPosition: {x: 0.11, y: 2.82, z: -0.19}
+  m_LocalRotation: {x: 0.13977098, y: -0.25609505, z: 0.037451517, w: 0.9557598}
+  m_LocalPosition: {x: 615.2, y: -286.3, z: -33.3}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 50, y: -30, z: 0}
+  m_LocalEulerAnglesHint: {x: 16.64, y: -30, z: 0}
 --- !u!114 &410087042
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -694,7 +694,7 @@ BoxCollider:
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 3
   m_Size: {x: 1, y: 1, z: 1}
   m_Center: {x: 0, y: 0, z: 0}
@@ -763,7 +763,77 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!43 &1422475028
+--- !u!1 &1538091062
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1538091064}
+  - component: {fileID: 1538091063}
+  m_Layer: 0
+  m_Name: Grass
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1538091063
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1538091062}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f3015b6c490eba84997810d7ef8cf938, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  segments: 1
+  height: 1.74
+  width: 0.058
+  tipSharpness: 0.541
+  computeShader: {fileID: 7200000, guid: be856f66971096f4cab12dd3bc3120a1, type: 3}
+  jitterStrength: 0.153
+  rotationJitterStrength: 1
+  grassSapcing: 0.1
+  resolution: 2048
+  material: {fileID: 2100000, guid: 4570491fd83134a47ae9e74fc462b948, type: 2}
+  cam: {fileID: 1573468054}
+  enableCulling: 0
+  distanceCullStart: 5
+  distanceCullEnd: 122.7
+  distanceCullMinGrassAmount: 0.1
+  frustumCullNearOffset: -1.61
+  frustumCullFarOffset: -1.19
+  metallic: 0
+  roughness: 0.7
+  subsurfaceColor: {r: 0.2256994, g: 0.38364768, b: 0.14356624, a: 1}
+  subsurfaceStrength: 1.172
+  subsurfaceDistortion: 0.5
+  subsurfacePower: 2
+  subsurfaceAmbient: 0
+  terrain: {fileID: 1960536072}
+  densityMap: {fileID: 0}
+--- !u!4 &1538091064
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1538091062}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!43 &1543360419
 Mesh:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -928,73 +998,6 @@ Mesh:
     offset: 0
     size: 0
     path: 
---- !u!1 &1538091062
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1538091064}
-  - component: {fileID: 1538091063}
-  m_Layer: 0
-  m_Name: Grass
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &1538091063
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1538091062}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f3015b6c490eba84997810d7ef8cf938, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  segments: 1
-  height: 1.74
-  width: 0.058
-  tipSharpness: 0.541
-  computeShader: {fileID: 7200000, guid: be856f66971096f4cab12dd3bc3120a1, type: 3}
-  jitterStrength: 0.153
-  rotationJitterStrength: 1
-  grassSapcing: 0.1
-  resolution: 2048
-  material: {fileID: 2100000, guid: 4570491fd83134a47ae9e74fc462b948, type: 2}
-  cam: {fileID: 1573468054}
-  enableCulling: 0
-  distanceCullStart: 5
-  distanceCullEnd: 122.7
-  distanceCullMinGrassAmount: 0.1
-  frustumCullNearOffset: -1.61
-  frustumCullFarOffset: -1.19
-  metallic: 0
-  roughness: 0.7
-  subsurfaceColor: {r: 0.2256994, g: 0.38364768, b: 0.14356624, a: 1}
-  subsurfaceStrength: 1.172
-  terrain: {fileID: 1960536072}
-  densityMap: {fileID: 0}
---- !u!4 &1538091064
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1538091062}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1573468051 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 7815172744516068119, guid: 0090731b51e488b43a6a7307adf4cfef,

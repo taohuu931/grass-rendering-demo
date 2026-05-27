@@ -18,8 +18,9 @@ Shader "Unlit/BezierCruver"
         _Roughness           ("Roughness",           Range(0,1)) = 0.7
         _SubsurfaceColor     ("Subsurface Color",    Color)      = (0.1, 0.3, 0.0, 1)
         _SubsurfaceStrength  ("Subsurface Strength", Range(0,2)) = 0.5
-        _SubsurfaceDistortion("Subsurface Distortion", Range(0,1)) = 0.1
-        _SubsurfacePower     ("Subsurface Power",      Range(0.5,5)) = 1.6
+        _SubsurfaceDistortion("Subsurface Distortion", Range(0,1)) = 0.5
+        _SubsurfacePower     ("Subsurface Power",   Range(0.1, 16)) = 2.0
+        _SubsurfaceAmbient   ("Subsurface Ambient", Range(0,1)) = 0.0
 
         [Header(Shading)]
         _TopColor    ("Top Color",    Color)  = (0.9, 0.8, 0.0,  1)
@@ -74,6 +75,7 @@ Shader "Unlit/BezierCruver"
             float  _SubsurfaceStrength;
             float  _SubsurfaceDistortion;
             float  _SubsurfacePower;
+            float  _SubsurfaceAmbient;
 
             struct Attributes
             {
@@ -152,8 +154,12 @@ Shader "Unlit/BezierCruver"
                 curvedNorm += side * _CurvedNormalAmount;
                 curvedNorm = normalize(curvedNorm);
 
+                float3 rotatedNormal = float3(
+                    curvedNorm.x * c + curvedNorm.z * s,
+                    curvedNorm.y,
+                    -curvedNorm.x * s + curvedNorm.z * c);
                 OUT.worldPos = worldPos;
-                OUT.worldNormal = curvedNorm;
+                OUT.worldNormal = rotatedNormal;
                 OUT.positionCS = TransformWorldToHClip(worldPos);
                 OUT.t = t;
                 return OUT;
@@ -182,25 +188,19 @@ Shader "Unlit/BezierCruver"
                     brdfData.roughness2MinusOne = brdfData.roughness2 - 1.0;
 
                     half3 color = LightingPhysicallyBased(brdfData, GetMainLight(), i.worldNormal, viewDirWS);
-
-                    float3 backLitDir = i.worldNormal * _SubsurfaceDistortion + GetMainLight().direction;
-                    float backSSS = saturate(dot(viewDirWS, -backLitDir));
-                    backSSS = pow(backSSS, _SubsurfacePower);
-                    color += backSSS * _SubsurfaceColor.rgb * GetMainLight().color * _SubsurfaceStrength;
-
                     color += SampleSH(i.worldNormal) * albedo * 0.5;
 
                     return half4(color, 1.0);
                 }
                 else
                 {
-                    float3 backLitDir = i.worldNormal * _SubsurfaceDistortion + GetMainLight().direction;
-                    float backSSS = saturate(dot(viewDirWS, -backLitDir));
-                    backSSS = pow(backSSS, _SubsurfacePower);
+                    float3 L = GetMainLight().direction;
+                    float3 H = normalize(L + i.worldNormal * _SubsurfaceDistortion);
+                    float  VdotH = pow(saturate(dot(viewDirWS, -H)), _SubsurfacePower);
+                    float3 I = (VdotH + _SubsurfaceAmbient) * i.t * _SubsurfaceStrength;
 
-                    half3 color = backSSS * _SubsurfaceColor.rgb * GetMainLight().color *
-                        _SubsurfaceStrength * i.t;
-                    color += SampleSH(-i.worldNormal) * _SubsurfaceColor.rgb * 0.3;
+                    half3 color = _SubsurfaceColor * GetMainLight().color * I;
+                    color += SampleSH(-i.worldNormal) * _SubsurfaceColor * 0.3;
 
                     return half4(color, 1.0);
                 }

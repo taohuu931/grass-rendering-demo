@@ -51,8 +51,9 @@ Material:
     - _Height: 1.74
     - _Metallic: 0
     - _Roughness: 0.7
-    - _SubsurfaceDistortion: 0.1
-    - _SubsurfacePower: 1.6
+    - _SubsurfaceAmbient: 0
+    - _SubsurfaceDistortion: 0.888
+    - _SubsurfacePower: 1.53
     - _SubsurfaceScale: 0.991
     - _SubsurfaceStrength: 1.172
     - _TaperAmount: 0.97
@@ -63,6 +64,6 @@ Material:
     m_Colors:
     - _BaseColor: {r: 0.22110218, g: 0.5660378, b: 0.13349938, a: 1}
     - _ButtomColor: {r: 0.10232847, g: 0.23270428, b: 0.05195597, a: 1}
-    - _SubsurfaceColor: {r: 0.2256994, g: 0.38364768, b: 0.14356624, a: 1}
+    - _SubsurfaceColor: {r: 0.29540297, g: 0.84276724, b: 0, a: 1}
     - _TopColor: {r: 0.6266316, g: 0.7484276, b: 0.3459712, a: 1}
   m_BuildTextureStacks: []

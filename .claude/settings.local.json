@@ -5,7 +5,8 @@
       "Bash(git add *)",
       "Bash(git commit *)",
       "WebFetch(domain:zhuanlan.zhihu.com)",
-      "WebSearch"
+      "WebSearch",
+      "WebFetch(domain:www.alanzucconi.com)"
     ]
   }
 }

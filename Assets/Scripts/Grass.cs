@@ -34,6 +34,10 @@ public class Glass : MonoBehaviour
 
     public float frustumCullNearOffset;
     public float frustumCullFarOffset;
+
+    [Header("Density AO")]
+    [Range(0f, 2f)]
+    public float densityAOStrength = 0.8f;
     
     [Header("Terrain")]
     public Terrain terrain;
@@ -63,7 +67,9 @@ public class Glass : MonoBehaviour
         vpMatrixID = Shader.PropertyToID("_VPMatrix"),
         frustumCullNearOffsetID = Shader.PropertyToID("_FrustumCullNearOffset"),
         frustumCullFarOffsetID = Shader.PropertyToID("_FrustumCullFarOffset"),
-        enableCullingID = Shader.PropertyToID("_EnableCulling");
+        enableCullingID = Shader.PropertyToID("_EnableCulling"),
+        densityMapID = Shader.PropertyToID("_DensityMap"),
+        densityAOStrengthID = Shader.PropertyToID("_DensityAOStrength");
 
     private ComputeBuffer grassBladesBuffer;
     private ComputeBuffer argsBuffer;
@@ -71,6 +77,7 @@ public class Glass : MonoBehaviour
     private ComputeBuffer meshPositionsBuffer;
     private ComputeBuffer meshColorsBuffer;
     private ComputeBuffer meshUVsBuffer;
+    private RenderTexture densityMap;
     private const int ARGS_STRIDE = sizeof(uint) * 5;
     private Mesh clonedMesh;
     private Bounds bounds;
@@ -140,6 +147,10 @@ public class Glass : MonoBehaviour
         if (material == null) return;
         material.SetFloat(heightID, height);
         material.SetFloat(bladeWidthID, width);
+        material.SetFloat(resolutionID, resolution);
+        material.SetFloat(grassSpacingID, grassSapcing);
+        material.SetVector(originID, transform.position);
+        material.SetFloat(densityAOStrengthID, densityAOStrength);
     }
 
     private void Initialize()
@@ -155,12 +166,19 @@ public class Glass : MonoBehaviour
         grassBladesBuffer.SetCounterValue(0);
         
         argsBuffer = new ComputeBuffer(1, ARGS_STRIDE, ComputeBufferType.IndirectArguments);
+
+        densityMap = new RenderTexture(resolution, resolution, 0, RenderTextureFormat.RFloat);
+        densityMap.enableRandomWrite = true;
+        densityMap.filterMode = FilterMode.Bilinear;
+        densityMap.wrapMode = TextureWrapMode.Clamp;
+        densityMap.Create();
     }
 
     private void RebuildComputeBuffer()
     {
         grassBladesBuffer?.Release();
         argsBuffer?.Release();
+        densityMap?.Release();
         InitializeComputeBuffer();
     }
 
@@ -202,6 +220,7 @@ public class Glass : MonoBehaviour
         material.SetBuffer("Colors", meshColorsBuffer);
         material.SetBuffer("UVs", meshUVsBuffer);
         material.SetBuffer(grassBladesBufferID, grassBladesBuffer);
+        material.SetTexture(densityMapID, densityMap);
     }
 
     private void DispatchComputeShader()
@@ -213,6 +232,7 @@ public class Glass : MonoBehaviour
         computeShader.SetFloat(jitterStrengthID, jitterStrength);
         computeShader.SetFloat(rotationJitterStrengthID, rotationJitterStrength);
         computeShader.SetVector(originID, transform.position);
+        computeShader.SetTexture(0, densityMapID, densityMap);
         computeShader.SetBuffer(0, grassBladesBufferID, grassBladesBuffer);
 
         bool useTerrain = terrain != null;
@@ -245,11 +265,14 @@ public class Glass : MonoBehaviour
         computeShader.SetMatrix(vpMatrixID, viewProjectionMatrix);
         
         int threadGroups = Mathf.CeilToInt(resolution / 8.0f);
+        computeShader.SetTexture(1, densityMapID, densityMap);
+        computeShader.Dispatch(1, threadGroups, threadGroups, 1);
         computeShader.Dispatch(0, threadGroups, threadGroups, 1);
     }
 
     private void Dispose()
     {
+        densityMap?.Release();
         grassBladesBuffer?.Release();
         argsBuffer?.Release();
         meshTrianglesBuffer?.Release();

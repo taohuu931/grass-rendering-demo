@@ -13,6 +13,10 @@ Shader "Unlit/BezierCruver"
         _TipJitterStrength  ("Tip Jitter Strength", Float) = 0.8
         _BaseColor   ("Base Color",   Color)  = (0.2, 0.6, 0.1, 1)
 
+        [Header(Density AO)]
+        _DensityMap          ("Density Map", 2D) = "white" {}
+        _DensityAOStrength   ("Density AO Strength", Range(0, 2)) = 0.8
+
         [Header(Shading)]
         _TopColor    ("Top Color",    Color)  = (0.9, 0.8, 0.0,  1)
         _ButtomColor ("Buttom Color", Color)  = (0.1, 0.3, 0.05, 1)
@@ -60,6 +64,12 @@ Shader "Unlit/BezierCruver"
             float4  _TopColor;
             float4  _ButtomColor;
 
+            Texture2D<float> _DensityMap;
+            float  _DensityAOStrength;
+            float  _Resolution;
+            float  _GlassSpacing;
+            float3 _Origin;
+
             struct Attributes
             {
                 uint vertexID : SV_VertexID;
@@ -96,6 +106,21 @@ Shader "Unlit/BezierCruver"
 
                 p1 += bezCtrlOffsetDir * _p1Offset;
                 p2 += bezCtrlOffsetDir * _p2Offset;
+            }
+
+            float SampleDensity(float2 uv)
+            {
+                float density = 0.0;
+                float2 texelSize = 1.0 / _Resolution;
+                for (int dx = -1; dx <= 1; dx++)
+                {
+                    for (int dy = -1; dy <= 1; dy++)
+                    {
+                        float2 sampleUV = uv + float2(dx, dy) * texelSize;
+                        density += _DensityMap.SampleLevel(sampler_LinearClamp, sampleUV, 0);
+                    }
+                }
+                return density / 9.0;
             }
 
             Varyings vert(Attributes IN)
@@ -147,11 +172,17 @@ Shader "Unlit/BezierCruver"
             half4 frag(Varyings i, bool isFrontFace : SV_IsFrontFace) : SV_Target
             {
                 half3 albedo = lerp(_ButtomColor.rgb, _TopColor.rgb, i.t);
+
+                float2 densityUV = (i.worldPos.xz - _Origin.xz) / (_Resolution * _GlassSpacing);
+                float  density   = SampleDensity(densityUV);
+                float  densityAO = 1.0 - density * _DensityAOStrength * (1.0 - i.t);
+                densityAO = saturate(densityAO);
+
                 float3 N = isFrontFace ? i.worldNormal : -i.worldNormal;
                 Light mainLight = GetMainLight();
 
-                half3 diffuse = albedo * saturate(dot(N, mainLight.direction)) * mainLight.color;
-                half3 color = diffuse + SampleSH(N) * albedo * 0.5;
+                half3 diffuse = albedo * saturate(dot(N, mainLight.direction)) * mainLight.color * densityAO;
+                half3 color = diffuse + SampleSH(N) * albedo * 0.5 * densityAO;
 
                 return half4(color, 1.0);
             }

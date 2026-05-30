@@ -26,8 +26,8 @@ Shader "Hidden/ContactShadows"
             float _ShadowStrength;
             float _Thickness;
 
-            TEXTURE2D(_MainTex);
-            SAMPLER(sampler_MainTex);
+            TEXTURE2D(_BlitTexture);
+            SAMPLER(sampler_BlitTexture);
 
             TEXTURE2D_X(_CameraDepthTexture);
             SAMPLER(sampler_CameraDepthTexture);
@@ -55,7 +55,7 @@ Shader "Hidden/ContactShadows"
             float4 Frag(Varyings IN) : SV_Target
             {
                 float2 uv    = IN.uv;
-                float4 color = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv);
+                float4 color = SAMPLE_TEXTURE2D(_BlitTexture, sampler_BlitTexture, uv);
 
                 float  depth    = SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, sampler_CameraDepthTexture, uv);
                 float3 worldPos = ComputeWorldSpacePosition(uv, depth, UNITY_MATRIX_I_VP);

@@ -2,24 +2,22 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
-namespace RenderFeatureAssert
-{
 public class ContactShadowsFeature : ScriptableRendererFeature
 {
     public Material material;
 
-    private ContactShadowsPass pass;
+    private ContactShadowsPass pass; 
 
     public override void Create()
     {
-        pass = new ContactShadowsPass(material);
-        pass.renderPassEvent = RenderPassEvent.AfterRenderingOpaques;
+        pass = new ContactShadowsPass(material); //实例化一个 ContactShadowsPass
+        pass.renderPassEvent = RenderPassEvent.AfterRenderingOpaques; //定义RenderFeature的插入顺序
     }
 
     public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
     {
         if (material != null)
-            renderer.EnqueuePass(pass);
+            renderer.EnqueuePass(pass);  //正式添加到渲染管线环节内
     }
 
     private class ContactShadowsPass : ScriptableRenderPass
@@ -46,4 +44,4 @@ public class ContactShadowsFeature : ScriptableRendererFeature
         }
     }
 }
-}
+

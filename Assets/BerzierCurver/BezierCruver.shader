@@ -117,7 +117,7 @@ Shader "Unlit/BezierCruver"
                     for (int dy = -1; dy <= 1; dy++)
                     {
                         float2 sampleUV = uv + float2(dx, dy) * texelSize;
-                        density += _DensityMap.SampleLevel(sampler_LinearClamp, sampleUV, 0);
+                        density += _DensityMap.SampleLevel(sampler_LinearClamp, sampleUV, 0); // shader 3×3 采样衰减 ambient
                     }
                 }
                 return density / 9.0;
@@ -172,8 +172,8 @@ Shader "Unlit/BezierCruver"
             half4 frag(Varyings i, bool isFrontFace : SV_IsFrontFace) : SV_Target
             {
                 half3 albedo = lerp(_ButtomColor.rgb, _TopColor.rgb, i.t);
-
-                float2 densityUV = (i.worldPos.xz - _Origin.xz) / (_Resolution * _GlassSpacing);
+                
+                float2 densityUV = (i.worldPos.xz - _Origin.xz) / (_Resolution * _GlassSpacing); // GrassCS 每帧写密度图 
                 float  density   = SampleDensity(densityUV);
                 float  densityAO = 1.0 - density * _DensityAOStrength * (1.0 - i.t);
                 densityAO = saturate(densityAO);
@@ -181,6 +181,7 @@ Shader "Unlit/BezierCruver"
                 float3 N = isFrontFace ? i.worldNormal : -i.worldNormal;
                 Light mainLight = GetMainLight();
 
+                // 渐变基础色+Lambert漫反射+环境光
                 half3 diffuse = albedo * saturate(dot(N, mainLight.direction)) * mainLight.color * densityAO;
                 half3 color = diffuse + SampleSH(N) * albedo * 0.5 * densityAO;
 

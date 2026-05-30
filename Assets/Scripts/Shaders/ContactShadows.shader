@@ -65,7 +65,7 @@ Shader "Hidden/ContactShadows"
 
                 float shadow = 1.0;
 
-                [loop]
+                [loop] //全屏射线步进 → 地面像素沿光源方向检测草叶遮挡 → 变暗
                 for (int i = 0; i < _NumSteps; i++)
                 {
                     float3 rayPos   = worldPos + lightDir * stepSize * (i + 1);

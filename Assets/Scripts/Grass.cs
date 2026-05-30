@@ -77,7 +77,7 @@ public class Glass : MonoBehaviour
     private ComputeBuffer meshPositionsBuffer;
     private ComputeBuffer meshColorsBuffer;
     private ComputeBuffer meshUVsBuffer;
-    private RenderTexture densityMap;
+    private RenderTexture densityAOMap;
     private const int ARGS_STRIDE = sizeof(uint) * 5;
     private Mesh clonedMesh;
     private Bounds bounds;
@@ -167,18 +167,18 @@ public class Glass : MonoBehaviour
         
         argsBuffer = new ComputeBuffer(1, ARGS_STRIDE, ComputeBufferType.IndirectArguments);
 
-        densityMap = new RenderTexture(resolution, resolution, 0, RenderTextureFormat.RFloat);
-        densityMap.enableRandomWrite = true;
-        densityMap.filterMode = FilterMode.Bilinear;
-        densityMap.wrapMode = TextureWrapMode.Clamp;
-        densityMap.Create();
+        densityAOMap = new RenderTexture(resolution, resolution, 0, RenderTextureFormat.RFloat);
+        densityAOMap.enableRandomWrite = true;
+        densityAOMap.filterMode = FilterMode.Bilinear;
+        densityAOMap.wrapMode = TextureWrapMode.Clamp;
+        densityAOMap.Create();
     }
 
     private void RebuildComputeBuffer()
     {
         grassBladesBuffer?.Release();
         argsBuffer?.Release();
-        densityMap?.Release();
+        densityAOMap?.Release();
         InitializeComputeBuffer();
     }
 
@@ -220,7 +220,7 @@ public class Glass : MonoBehaviour
         material.SetBuffer("Colors", meshColorsBuffer);
         material.SetBuffer("UVs", meshUVsBuffer);
         material.SetBuffer(grassBladesBufferID, grassBladesBuffer);
-        material.SetTexture(densityMapID, densityMap);
+        material.SetTexture(densityMapID, densityAOMap);
     }
 
     private void DispatchComputeShader()
@@ -232,7 +232,7 @@ public class Glass : MonoBehaviour
         computeShader.SetFloat(jitterStrengthID, jitterStrength);
         computeShader.SetFloat(rotationJitterStrengthID, rotationJitterStrength);
         computeShader.SetVector(originID, transform.position);
-        computeShader.SetTexture(0, densityMapID, densityMap);
+        computeShader.SetTexture(0, densityMapID, densityAOMap);
         computeShader.SetBuffer(0, grassBladesBufferID, grassBladesBuffer);
 
         bool useTerrain = terrain != null;
@@ -265,14 +265,14 @@ public class Glass : MonoBehaviour
         computeShader.SetMatrix(vpMatrixID, viewProjectionMatrix);
         
         int threadGroups = Mathf.CeilToInt(resolution / 8.0f);
-        computeShader.SetTexture(1, densityMapID, densityMap);
+        computeShader.SetTexture(1, densityMapID, densityAOMap);
         computeShader.Dispatch(1, threadGroups, threadGroups, 1);
         computeShader.Dispatch(0, threadGroups, threadGroups, 1);
     }
 
     private void Dispose()
     {
-        densityMap?.Release();
+        densityAOMap?.Release();
         grassBladesBuffer?.Release();
         argsBuffer?.Release();
         meshTrianglesBuffer?.Release();

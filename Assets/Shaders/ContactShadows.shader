@@ -29,6 +29,9 @@ Shader "Hidden/ContactShadows"
             TEXTURE2D(_MainTex);
             SAMPLER(sampler_MainTex);
 
+            TEXTURE2D_X(_CameraDepthTexture);
+            SAMPLER(sampler_CameraDepthTexture);
+
             struct Attributes
             {
                 float4 positionOS : POSITION;

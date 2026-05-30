@@ -34,9 +34,10 @@ public class ContactShadowsFeature : ScriptableRendererFeature
         {
             if (material == null) return;
 
-            var cmd = CommandBufferPool.Get("ContactShadows");
             var cameraTarget = renderingData.cameraData.renderer.cameraColorTargetHandle;
+            if (cameraTarget == null || cameraTarget.rt == null) return;
 
+            var cmd = CommandBufferPool.Get("ContactShadows");
             Blitter.BlitCameraTexture(cmd, cameraTarget, cameraTarget, RenderBufferLoadAction.DontCare, RenderBufferStoreAction.Store, material, 0);
 
             context.ExecuteCommandBuffer(cmd);

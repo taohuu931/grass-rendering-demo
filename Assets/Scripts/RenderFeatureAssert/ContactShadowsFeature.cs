@@ -2,6 +2,8 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
+namespace RenderFeatureAssert
+{
 public class ContactShadowsFeature : ScriptableRendererFeature
 {
     public Material material;
@@ -43,4 +45,5 @@ public class ContactShadowsFeature : ScriptableRendererFeature
             CommandBufferPool.Release(cmd);
         }
     }
+}
 }

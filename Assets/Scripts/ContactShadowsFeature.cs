@@ -27,6 +27,7 @@ public class ContactShadowsFeature : ScriptableRendererFeature
         public ContactShadowsPass(Material material)
         {
             this.material = material;
+            ConfigureInput(ScriptableRenderPassInput.Depth);
         }
 
         public override void Execute(ScriptableRenderContext context, ref RenderingData renderingData)

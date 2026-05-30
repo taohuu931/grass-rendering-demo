@@ -65,6 +65,7 @@ Shader "Hidden/ContactShadows"
 
                 float shadow = 1.0;
 
+                [loop]
                 for (int i = 0; i < _NumSteps; i++)
                 {
                     float3 rayPos   = worldPos + lightDir * stepSize * (i + 1);

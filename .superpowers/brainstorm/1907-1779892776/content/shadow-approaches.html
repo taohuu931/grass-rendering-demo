@@ -1,0 +1,116 @@
+<h2>草叶阴影方案对比</h2>
+<p class="subtitle">需求：草叶互遮挡(B) + 地面投影(C)，性能预算 1-3ms</p>
+
+<div class="section">
+  <h3>核心约束</h3>
+  <p><code>DrawMeshInstancedIndirect</code> 完全绕过 URP 渲染管线，没有传统的 ShadowCaster Pass 路径。所有方案都必须"手工"解决阴影问题。</p>
+</div>
+
+<div class="options" data-multiselect>
+  <div class="option" data-choice="a" onclick="toggleSelect(this)">
+    <div class="letter">A</div>
+    <div class="content">
+      <h3>Custom Shadow Map（手动阴影贴图）</h3>
+      <p>手动将草叶深度渲染到一张 RenderTexture，然后在草 shader 和地形 shader 中采样</p>
+      <div style="margin-top:8px;padding:8px;background:#0d1117;border-radius:4px;font-size:13px">
+        <div style="color:#58a6ff">GPU Pipeline:</div>
+        <div style="color:#8b949e;margin-top:4px">
+          ① Compute Shader → 从光源视角投影每个 blade<br>
+          ② 写入 _GrassShadowMap (RenderTexture)<br>
+          ③ 地形 shader 采样 → 地面阴影<br>
+          ④ 草 shader 采样 → 叶片互遮挡
+        </div>
+      </div>
+      <div class="pros-cons" style="margin-top:8px">
+        <div class="pros"><h4>Pros</h4>
+          <ul>
+            <li>物理正确，质量最好</li>
+            <li>B 和 C 统一解决</li>
+            <li>不依赖屏幕空间</li>
+          </ul>
+        </div>
+        <div class="cons"><h4>Cons</h4>
+          <ul>
+            <li>实现最复杂</li>
+            <li>需要地形 shader 可修改（默认 Terrain Lit 不行）</li>
+            <li>额外 draw pass</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="option" data-choice="b" onclick="toggleSelect(this)">
+    <div class="letter">B</div>
+    <div class="content">
+      <h3>Screen-Space Contact Shadows + Density AO</h3>
+      <p>URP Renderer Feature 做屏幕空间接触阴影 + 计算密度做环境光遮蔽</p>
+      <div style="margin-top:8px;padding:8px;background:#0d1117;border-radius:4px;font-size:13px">
+        <div style="color:#58a6ff">GPU Pipeline:</div>
+        <div style="color:#8b949e;margin-top:4px">
+          ① GrassCS → 额外输出 blade 密度到贴图<br>
+          ② 草 shader → 采样密度衰减 ambient（互遮挡）<br>
+          ③ Renderer Feature → 屏幕空间射线步进（地面阴影）
+        </div>
+      </div>
+      <div class="pros-cons" style="margin-top:8px">
+        <div class="pros"><h4>Pros</h4>
+          <ul>
+            <li>中等复杂度</li>
+            <li>不需改地形 shader</li>
+            <li>URP 原生 Renderer Feature 支持</li>
+          </ul>
+        </div>
+        <div class="cons"><h4>Cons</h4>
+          <ul>
+            <li>屏幕外无阴影</li>
+            <li>地面阴影只覆盖草附近像素</li>
+            <li>接触阴影有典型 artifacts</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="option" data-choice="c" onclick="toggleSelect(this)">
+    <div class="letter">C</div>
+    <div class="content">
+      <h3>Analytical Approximation（解析近似）</h3>
+      <p>高度/密度驱动的解析近似，不用任何额外 render pass</p>
+      <div style="margin-top:8px;padding:8px;background:#0d1117;border-radius:4px;font-size:13px">
+        <div style="color:#58a6ff">GPU Pipeline:</div>
+        <div style="color:#8b949e;margin-top:4px">
+          ① GrassCS → 输出 blade 密度到贴图<br>
+          ② 草 shader → 密度衰减 ambient（互遮挡）<br>
+          ③ 地形下方 → 高度梯度暗化（地面阴影）
+        </div>
+      </div>
+      <div class="pros-cons" style="margin-top:8px">
+        <div class="pros"><h4>Pros</h4>
+          <ul>
+            <li>实现最简单，零额外 pass</li>
+            <li>性能最佳（&lt;0.5ms）</li>
+            <li>不依赖任何外部 shader</li>
+          </ul>
+        </div>
+        <div class="cons"><h4>Cons</h4>
+          <ul>
+            <li>效果最不精确</li>
+            <li>地面阴影没有明确轮廓</li>
+            <li>互遮挡在低密度区域偏暗</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section" style="margin-top:24px">
+  <h3>推荐：方案 A — Custom Shadow Map</h3>
+  <p>对于这个项目，最合适的路径是 <strong>方案 A 的精简版</strong>：</p>
+  <ul>
+    <li><strong>B（互遮挡）</strong>：密度 AO，在 compute shader 中统计邻居密度注入 blade 数据</li>
+    <li><strong>C（地面阴影）</strong>：手动渲染草叶到一张低分辨率 shadow map，用 Decal 或自定义地形材质投射到地面</li>
+  </ul>
+  <p>理由是：方案 B 的屏幕空间接触阴影在第三人称视角下容易穿帮（阴影只在屏幕内），方案 C 的地面效果太假。方案 A 虽然复杂，但在你的预算（1-3ms）内可行。</p>
+</div>

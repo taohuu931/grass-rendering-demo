@@ -1,0 +1,97 @@
+<h2>方案 B 架构总览</h2>
+<p class="subtitle">Screen-Space Contact Shadows + Density AO</p>
+
+<div class="section">
+  <h3>两大组件</h3>
+</div>
+
+<div class="split">
+  <div class="mockup">
+    <div class="mockup-header">组件 1：Density AO（互遮挡 B）</div>
+    <div class="mockup-body" style="font-size:13px;line-height:1.6;color:#c9d1d9">
+      <div style="margin-bottom:8px">目标：密集处草叶更暗，稀疏处更亮</div>
+      <div style="padding:8px;background:#0d1117;border-radius:4px">
+        <span style="color:#58a6ff">GrassCS.compute</span> → 写入密度纹理<br>
+        <span style="color:#58a6ff">BezierCruver.shader</span> → 采样密度，衰减 ambient
+      </div>
+      <div style="margin-top:8px;color:#8b949e">
+        每 blade 向密度图原子累加<br>
+        Fragment shader: ao = 1 - density * strength<br>
+        开销：几乎为零（复用既有 compute pass）
+      </div>
+    </div>
+  </div>
+
+  <div class="mockup">
+    <div class="mockup-header">组件 2：Contact Shadows（地面阴影 C）</div>
+    <div class="mockup-body" style="font-size:13px;line-height:1.6;color:#c9d1d9">
+      <div style="margin-bottom:8px">目标：草叶在地面上投下阴影</div>
+      <div style="padding:8px;background:#0d1117;border-radius:4px">
+        <span style="color:#58a6ff">Renderer Feature</span> → 全屏后处理 pass<br>
+        <span style="color:#58a6ff">屏幕空间射线步进</span> → 沿光源方向搜索遮挡
+      </div>
+      <div style="margin-top:8px;color:#8b949e">
+        从场景深度重建世界坐标<br>
+        沿主光源方向步进，检测遮挡<br>
+        开销：~1-2ms（取决于步数）
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section" style="margin-top:24px">
+  <h3>渲染顺序</h3>
+  <div style="padding:12px;background:#0d1117;border-radius:4px">
+    <table style="width:100%;color:#c9d1d9;font-size:13px;border-collapse:collapse">
+      <tr style="border-bottom:1px solid #21262d">
+        <td style="padding:6px;color:#8b949e">1.</td>
+        <td style="padding:6px"><strong>GrassCS</strong></td>
+        <td style="padding:6px">散射 blade 位置 + <span style="color:#58a6ff">写入密度纹理</span></td>
+      </tr>
+      <tr style="border-bottom:1px solid #21262d">
+        <td style="padding:6px;color:#8b949e">2.</td>
+        <td style="padding:6px"><strong>Opaque Geometry</strong></td>
+        <td style="padding:6px">地形 + 其他物体（正常渲染，写入 depth）</td>
+      </tr>
+      <tr style="border-bottom:1px solid #21262d">
+        <td style="padding:6px;color:#8b949e">3.</td>
+        <td style="padding:6px"><strong>DrawMeshInstancedIndirect</strong></td>
+        <td style="padding:6px">草叶渲染（采样密度做 AO，写入 depth）</td>
+      </tr>
+      <tr style="border-bottom:1px solid #21262d">
+        <td style="padding:6px;color:#8b949e">4.</td>
+        <td style="padding:6px"><strong>Contact Shadows Pass</strong></td>
+        <td style="padding:6px">Renderer Feature 屏幕空间射线步进</td>
+      </tr>
+      <tr>
+        <td style="padding:6px;color:#8b949e">5.</td>
+        <td style="padding:6px"><strong>Skybox / Transparent</strong></td>
+        <td style="padding:6px">其余渲染</td>
+      </tr>
+    </table>
+  </div>
+</div>
+
+<div class="section" style="margin-top:24px">
+  <h3>关键设计决策</h3>
+  <div class="cards">
+    <div class="card">
+      <div class="card-body">
+        <h3>密度图分辨率</h3>
+        <p>与 GrassCS 的 resolution 一致（128×128），每个 grid cell 的 blade 数量即为密度。不需要额外 pass。</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-body">
+        <h3>射线步进步数</h3>
+        <p>8-16 步，使用 hierarchical depth (Hi-Z) 加速。低步数 = 质量损失但快。</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-body">
+        <h3>接触阴影衰减</h3>
+        <p>只在草叶根部附近（~0.5m）产生阴影，超出范围不计算，减少 artifact。</p>
+      </div>
+    </div>
+  </div>
+</div>

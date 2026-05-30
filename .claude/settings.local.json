@@ -6,7 +6,15 @@
       "Bash(git commit *)",
       "WebFetch(domain:zhuanlan.zhihu.com)",
       "WebSearch",
-      "WebFetch(domain:www.alanzucconi.com)"
+      "WebFetch(domain:www.alanzucconi.com)",
+      "Bash(C:/Users/19063/.claude/plugins/cache/claude-plugins-official/superpowers/5.1.0/skills/brainstorming/scripts/start-server.sh *)",
+      "Bash(git *)",
+      "Bash(ls -la Assets/Scripts/ContactShadows*.cs)",
+      "Bash(ls -la \"Assets/Scripts/RenderFeatureAssert/\")",
+      "Bash(ls \"Assets/Scripts/RenderFeatureAssert\")",
+      "Bash(ls \"Assets/Scripts/RenderFeature\")",
+      "Bash(git show *)",
+      "Bash(ls \"Assets/Scripts/ContactShadowsFeature.cs\")"
     ]
   }
 }

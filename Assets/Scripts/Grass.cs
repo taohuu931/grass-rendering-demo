@@ -45,6 +45,16 @@ public class Glass : MonoBehaviour
     [SerializeField]
     private Texture2D densityMap;
 
+    [Header("Wind")]
+    [Range(0f, 2f)]
+    public float windStrength = 0.3f;
+
+    [Range(0.1f, 5f)]
+    public float windSpeed = 1.5f;
+
+    [SerializeField]
+    private WindNoiseTexture windNoise;
+
     private static readonly int
         grassBladesBufferID = Shader.PropertyToID("_GrassBlades"),
         resolutionID = Shader.PropertyToID("_Resolution"),
@@ -69,7 +79,10 @@ public class Glass : MonoBehaviour
         frustumCullFarOffsetID = Shader.PropertyToID("_FrustumCullFarOffset"),
         enableCullingID = Shader.PropertyToID("_EnableCulling"),
         densityMapID = Shader.PropertyToID("_DensityMap"),
-        densityAOStrengthID = Shader.PropertyToID("_DensityAOStrength");
+        densityAOStrengthID = Shader.PropertyToID("_DensityAOStrength"),
+        windNoiseID = Shader.PropertyToID("_WindNoise"),
+        windSpeedID = Shader.PropertyToID("_WindSpeed"),
+        windStrengthID = Shader.PropertyToID("_WindStrength");
 
     private ComputeBuffer grassBladesBuffer;
     private ComputeBuffer argsBuffer;
@@ -263,7 +276,15 @@ public class Glass : MonoBehaviour
         Matrix4x4 projectionMatrix = GL.GetGPUProjectionMatrix(cam.projectionMatrix, false);
         Matrix4x4 viewProjectionMatrix = projectionMatrix * cam.worldToCameraMatrix;
         computeShader.SetMatrix(vpMatrixID, viewProjectionMatrix);
-        
+
+        if (windNoise != null && windNoise.NoiseTexture != null)
+        {
+            computeShader.SetTexture(0, windNoiseID, windNoise.NoiseTexture);
+        }
+        computeShader.SetFloat(windSpeedID, windSpeed);
+        computeShader.SetFloat(windStrengthID, windStrength);
+        computeShader.SetFloat("_WindTime", Time.time);
+
         int threadGroups = Mathf.CeilToInt(resolution / 8.0f);
         computeShader.SetTexture(1, densityMapID, densityAOMap);
         computeShader.Dispatch(1, threadGroups, threadGroups, 1);

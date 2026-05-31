@@ -37,6 +37,13 @@ float _FrustumCullNearOffset;
 float _FrustumCullFarOffset;
 bool _EnableCulling;
 
+Texture2D<float2> _WindNoise;
+SamplerState sampler_WindNoise;
+float _WindSpeed;
+float _WindStrength;
+float _WindTime;
+#define TWO_PI 6.28318530718
+
 //用Hash计算让草叶可以向任意方向偏移
 float2 HashFloat2(float2 p)
 {
@@ -121,6 +128,11 @@ void CSMain (uint3 id : SV_DispatchThreadID)
 
         float rotHash = frac(sin(dot(id.xy, float2(78.233, 12.9898))) * 43758.5453);
         float rotation = (rotHash * 2.0 - 1.0) * _RotationJitterStrength;
+
+        float2 noiseUV = (float2)id.xy / _Resolution;
+        float2 windNoise = _WindNoise.SampleLevel(sampler_WindNoise, noiseUV, 0);
+        float windAngle = windNoise.r * sin(_WindTime * _WindSpeed + windNoise.g * TWO_PI) * _WindStrength;
+        rotation += windAngle;
         
         if (_EnableCulling)
         {
